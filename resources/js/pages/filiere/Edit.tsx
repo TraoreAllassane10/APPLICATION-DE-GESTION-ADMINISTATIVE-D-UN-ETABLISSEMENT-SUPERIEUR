@@ -47,7 +47,7 @@ const Edit = () => {
             return;
         }
 
-        // modification d'une salle
+        // modification d'une filière
         updateFiliere(filiere.id, {
             nom,
         });

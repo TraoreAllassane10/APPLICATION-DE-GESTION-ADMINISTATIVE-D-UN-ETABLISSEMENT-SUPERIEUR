@@ -286,15 +286,6 @@ const Index = () => {
                                                             Liste de classe
                                                         </Link>
                                                     </DropdownMenuItem>
-                                                    {/* 
-                                                    <DropdownMenuItem asChild>
-                                                        <Link
-                                                            href={`/niveau/${niveau.id}/emploi-du-temps`}
-                                                            className="flex cursor-pointer items-center gap-2"
-                                                        >
-                                                            <CalendarDaysIcon className="h-4 w-4" /> Emploi du temps
-                                                        </Link>
-                                                    </DropdownMenuItem> */}
 
                                                     <DropdownMenuSeparator />
 
