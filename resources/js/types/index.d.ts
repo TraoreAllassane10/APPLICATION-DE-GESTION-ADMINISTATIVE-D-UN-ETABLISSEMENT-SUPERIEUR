@@ -109,34 +109,6 @@ export interface FiliereData {
     nom: string;
 }
 
-// Types Sites
-export interface Site {
-    id: number;
-    nom: string;
-}
-
-// Types salle
-export interface Salle {
-    id: number;
-    nom: string;
-}
-
-// Type Semaine
-export interface Semaine {
-    id: number;
-    libelle: string;
-    date_debut: string;
-    date_fin: string;
-}
-
-// Type Horaire
-export interface Horaire {
-    id: number;
-    heure_debut: string;
-    heure_fin: string;
-    index_order: number;
-}
-
 // Types Scolarite
 export type TypeScolarite = 'Affecté' | 'Naff' | 'Licence';
 
