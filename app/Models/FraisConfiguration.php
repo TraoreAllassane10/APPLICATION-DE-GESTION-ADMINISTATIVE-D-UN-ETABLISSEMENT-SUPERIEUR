@@ -9,4 +9,15 @@ class FraisConfiguration extends Model
 {
     /** @use HasFactory<\Database\Factories\FraisConfigurationFactory> */
     use HasFactory;
+
+    protected $fillable = ['type', 'montant', 'annee_universitaire_id'];
+
+    protected $casts = [
+        'montant' => 'integer',
+    ];
+
+    public function annee()
+    {
+        return $this->belongsTo(AnneeUniversitaire::class, 'annee_universitaire_id');
+    }
 }

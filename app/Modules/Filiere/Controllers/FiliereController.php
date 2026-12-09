@@ -9,6 +9,7 @@ use App\Modules\Filiere\Requests\UpdateFiliereRequest;
 use App\Modules\Filiere\Resources\FiliereResource;
 use App\Modules\Filiere\Services\FiliereService;
 use Exception;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
 class FiliereController extends Controller
@@ -32,17 +33,12 @@ class FiliereController extends Controller
     public function store(CreateFiliereRequest $request)
     {
         try {
-            // Validation des entrées
-            $data = $request->validated();
+            $this->filiereService->createFiliere($request->validated());
 
-            //Creation d'une filiere
-            $filliereCreee = $this->filiereService->createFiliere($data);
-
-            if ($filliereCreee) {
-                return response()->json(["success" => true]);
-            }
+            return back()->with('success', 'Filière créée avec succès.');
         } catch (Exception $e) {
-            return response()->json(["message" => $e->getMessage()]);
+            Log::error("Erreur lors de la création d'une filière", ['erreur' => $e->getMessage()]);
+            throw $e;
         }
     }
 
@@ -56,30 +52,24 @@ class FiliereController extends Controller
     public function update(UpdateFiliereRequest $request, Filiere $filiere)
     {
         try {
-            // Validation des entrées
-            $data = $request->validated();
+            $this->filiereService->updateFiliere($filiere, $request->validated());
 
-            $filiereModifiee = $this->filiereService->updateFiliere($filiere, $data);
-
-            if ($filiereModifiee) {
-                return response()->json(["success" => true]);
-            }
+            return to_route('filiere')->with('success', 'Filière modifiée avec succès.');
         } catch (Exception $e) {
-            return response()->json(["message" => $e->getMessage()]);
+            Log::error("Erreur lors de la modification d'une filière", ['erreur' => $e->getMessage()]);
+            throw $e;
         }
     }
 
     public function delete(Filiere $filiere)
     {
         try {
-            //Suppression d'une filiere
-            $filiereSupprimee = $this->filiereService->deleteFiliere($filiere);
+            $this->filiereService->deleteFiliere($filiere);
 
-            if ($filiereSupprimee) {
-                return response()->json(["success" => true]);
-            }
+            return back()->with('success', 'Filière supprimée.');
         } catch (Exception $e) {
-            return response()->json(["message" => $e->getMessage()]);
+            Log::error("Erreur lors de la suppression d'une filière", ['erreur' => $e->getMessage()]);
+            throw $e;
         }
     }
 }

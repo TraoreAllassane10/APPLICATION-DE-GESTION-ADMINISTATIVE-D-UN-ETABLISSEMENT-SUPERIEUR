@@ -6,30 +6,27 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateFiliereRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
     /**
-     * Get the validation rules that apply to the request.
-     *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
-      public function rules(): array
+    public function rules(): array
     {
         return [
-            "nom" => "required"
+            "nom" => ["required", "string", "max:255"],
         ];
     }
 
-    public function messages()
+    public function messages(): array
     {
         return [
-            "nom.required" => "Le nom de la filiere est requis"
+            "nom.required" => "Le nom de la filière est requis.",
+            "nom.string" => "Le nom de la filière doit être un texte.",
+            "nom.max" => "Le nom de la filière ne doit pas dépasser 255 caractères.",
         ];
     }
 }

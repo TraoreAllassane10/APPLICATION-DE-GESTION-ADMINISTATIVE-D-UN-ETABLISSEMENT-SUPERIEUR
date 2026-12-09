@@ -4,75 +4,52 @@ namespace App\Modules\Utilisateur\Controllers;
 
 use App\Enums\RoleUser;
 use App\Http\Controllers\Controller;
-use App\Models\AnneeUniversitaire;
 use App\Models\User;
+use App\Modules\Utilisateur\Requests\CreateUserRequest;
+use App\Modules\Utilisateur\Services\UserService;
 use Exception;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
-use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
+    public function __construct(
+        protected UserService $userService
+    ) {}
+
     public function index()
     {
-        $utilisateurs = User::latest()->get();
         return Inertia::render('utilisateur/Index', [
-            "utilisateurs" => $utilisateurs,
+            "utilisateurs" => $this->userService->getAllUtilisateurs(),
             "roles" => RoleUser::cases()
         ]);
     }
 
-    public function store(Request $request)
+    public function store(CreateUserRequest $request)
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => [
-                'required',
-                'string',
-                'email',
-                'max:255',
-                Rule::unique(User::class),
-            ],
-            'password' => ['required', 'string', 'max:255'],
-            'role' => 'required',
-            'string'
-        ]);
+        try {
+            $this->userService->createUtilisateur($request->validated());
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => $validated['password'],
-            // Année la plus récente ; null si aucune année (le middleware annee.requise prendra le relais)
-            "annee_active" => AnneeUniversitaire::orderByDesc('date_fin')->value('id')
-        ]);
-
-        if ($user) {
-
-            $role = Role::where("name", $validated['role'])->get();
-
-            $user->assignRole($role);
-
-            return response()->json([
-                "success" => true
-            ]);
+            return back()->with('success', 'Utilisateur créé avec succès.');
+        } catch (Exception $e) {
+            Log::error("Erreur lors de la création d'un utilisateur", ['erreur' => $e->getMessage()]);
+            throw $e;
         }
     }
 
     public function delete(User $utilisateur)
     {
         try {
-            $utilisateurSupprime = $utilisateur->delete();
+            $this->userService->deleteUtilisateur($utilisateur, Auth::user());
 
-            if ($utilisateurSupprime) {
-                return response()->json([
-                    "success" => true
-                ]);
-            }
+            return back()->with('success', 'Utilisateur supprimé.');
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
-            return response()->json([
-                "success" => false
-            ]);
+            Log::error("Erreur lors de la suppression d'un utilisateur", ['erreur' => $e->getMessage()]);
+            throw $e;
         }
     }
 }

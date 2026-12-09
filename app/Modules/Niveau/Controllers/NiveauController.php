@@ -14,6 +14,7 @@ use App\Modules\Niveau\Requests\UpdateNiveauRequest;
 use App\Modules\Niveau\Resources\NiveauResource;
 use App\Modules\Niveau\Services\NiveauService;
 use Exception;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -43,17 +44,12 @@ class NiveauController extends Controller
     public function store(CreateNiveauRequest $request)
     {
         try {
-            // Validation des entrées
-            $data = $request->validated();
+            $this->niveauService->createNiveau($request->validated());
 
-            //Creation d'un niveau
-            $niveauCree = $this->niveauService->createNiveau($data);
-
-            if ($niveauCree) {
-                return response()->json(["success" => true]);
-            }
+            return back()->with('success', 'Niveau créé avec succès.');
         } catch (Exception $e) {
-            return response()->json(["message" => $e->getMessage()]);
+            Log::error("Erreur lors de la création d'un niveau", ['erreur' => $e->getMessage()]);
+            throw $e;
         }
     }
 
@@ -68,31 +64,24 @@ class NiveauController extends Controller
     public function update(UpdateNiveauRequest $request, Niveau $niveau)
     {
         try {
-            // Validation des entrées
-            $data = $request->validated();
+            $this->niveauService->updateNiveau($niveau, $request->validated());
 
-            $niveauModifie = $this->niveauService->updateNiveau($niveau, $data);
-
-            if ($niveauModifie) {
-                return response()->json(["success" => true]);
-            }
+            return to_route('niveau')->with('success', 'Niveau modifié avec succès.');
         } catch (Exception $e) {
-            return response()->json(["message" => $e->getMessage()]);
+            Log::error("Erreur lors de la modification d'un niveau", ['erreur' => $e->getMessage()]);
+            throw $e;
         }
     }
 
     public function delete(Niveau $niveau)
     {
         try {
-            //Suppression d'un niveau
             $this->niveauService->deleteNiveau($niveau);
 
-            return response()->json([
-                "success" => true,
-                "message" => "Niveau supprimé avec succès"
-            ]);
+            return back()->with('success', 'Niveau supprimé.');
         } catch (Exception $e) {
-            return response()->json(["message" => $e->getMessage()]);
+            Log::error("Erreur lors de la suppression d'un niveau", ['erreur' => $e->getMessage()]);
+            throw $e;
         }
     }
 

@@ -13,6 +13,7 @@ use App\Modules\Scolarite\Requests\UpdateScolariteRequest;
 use App\Modules\Scolarite\Services\ScolariteService;
 use Exception;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class ScolariteController extends Controller
@@ -48,12 +49,14 @@ class ScolariteController extends Controller
     public function store(CreateScolariteRequest $request)
     {
         try {
-            $data = $request->validated();
+            $this->scolariteService->createScolarite($request->validated());
 
-            return $this->scolariteService->createScolarite($data);
+            return back()->with('success', 'Scolarité créée avec succès.');
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error("Erreur lors la création d'une scolarité", ["erreur" => $e->getMessage()]);
-            return response()->json(["success" => false, "message" => "Erreur lors la création d'une scolarité"]);
+            throw $e;
         }
     }
 
@@ -76,32 +79,24 @@ class ScolariteController extends Controller
     public function update(UpdateScolariteRequest $request, Scolarite $scolarite)
     {
         try {
-            // Validation des entrées
-            $data = $request->validated();
+            $this->scolariteService->updateScolarite($scolarite, $request->validated());
 
-            $scolariteModifiee = $this->scolariteService->updateScolarite($scolarite, $data);
-
-            if ($scolariteModifiee) {
-                return response()->json(["success" => true]);
-            }
+            return to_route('scolarite')->with('success', 'Scolarité modifiée avec succès.');
         } catch (Exception $e) {
             Log::error("Erreur lors de la mise à jour d'une scolarité", ["erreur" => $e->getMessage()]);
-            return response()->json(["success" => false, "message" => "Erreur lors de la mise à jour d'une scolarité"]);
+            throw $e;
         }
     }
 
     public function delete(Scolarite $scolarite)
     {
         try {
-            //Suppression d'une scolarite
-            $scolariteSupprimee = $this->scolariteService->deleteScolarite($scolarite);
+            $this->scolariteService->deleteScolarite($scolarite);
 
-            if ($scolariteSupprimee) {
-                return response()->json(["success" => true]);
-            }
+            return back()->with('success', 'Scolarité supprimée.');
         } catch (Exception $e) {
             Log::error("Erreur lors de la suppression d'une scolarité", ["erreur" => $e->getMessage()]);
-            return response()->json(["success" => false, "message" => "Erreur lors de la suppression d'une scolarité"]);
+            throw $e;
         }
     }
 }

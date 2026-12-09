@@ -20,6 +20,7 @@ use App\Modules\Note\Controllers\NoteController;
 use App\Modules\Note\Controllers\ProfesseurNoteController;
 use App\Modules\Notification\Controllers\NotificationController;
 use App\Modules\Paiement\Controllers\PaiementController;
+use App\Modules\FraisAnnexe\Controllers\FraisAnnexeController;
 use App\Modules\PeriodeAcademique\Controllers\PeriodeAcdemiqueController;
 use App\Modules\Personnel\Controllers\PersonnelController;
 use App\Modules\Professeur\Controllers\ProfesseurController;
@@ -128,6 +129,15 @@ Route::middleware(['auth', 'verified', 'annee.requise'])->group(function () {
         Route::delete('notifications/clear', 'clear')->name('notifications.clear');
     });
 
+    // Gestion des utilisateurs : réservée à l'Administrateur
+    Route::controller(UserController::class)
+        ->middleware('administrateur')
+        ->group(function () {
+            Route::get("utilisateurs", "index")->name("utilisateur");
+            Route::post("utilisateurs", "store")->name("utilisateurs.store");
+            Route::delete("utilisateurs/{utilisateur}/delete", "delete")->name("utilisateurs.delete");
+        });
+
     // ADMINISTRATEUR
     Route::middleware(["role:Administrateur,Comptable"])->group(function () {
         // Routes Paiement
@@ -140,6 +150,14 @@ Route::middleware(['auth', 'verified', 'annee.requise'])->group(function () {
             Route::get('/paiements/export', "exportPaiements")->name('paiements.exportPaiements');
         });
 
+        // Routes Frais annexes (un montant par année, onglet Configurations)
+        Route::controller(FraisAnnexeController::class)->group(function () {
+            Route::get('frais-annexes', 'index')->name('frais-annexes');
+            Route::post('frais-annexes', 'store')->name('frais-annexes.store');
+            Route::put('frais-annexes/{frais}/update', 'update')->name('frais-annexes.update');
+            Route::delete('frais-annexes/{frais}/delete', 'delete')->name('frais-annexes.delete');
+        });
+
         // Routes Scolarite
         Route::controller(ScolariteController::class)->group(function () {
             Route::get("scolarite", "index")->name("scolarite");
@@ -147,13 +165,6 @@ Route::middleware(['auth', 'verified', 'annee.requise'])->group(function () {
             Route::get("scolarite/{scolarite}/edit", "edit")->name("scolarite.edit");
             Route::put("scolarite/{scolarite}/update", "update")->name("scolarite.update");
             Route::delete("scolarite/{scolarite}/delete", "delete")->name("scolarite.delete");
-        });
-
-        // Utilisateur
-        Route::controller(UserController::class)->group(function () {
-            Route::get("utilisateurs", "index")->name("utilisateur");
-            Route::post("utilisateurs", "store")->name("utilisateurs.store");
-            Route::delete("utilisateurs/{utilisateur}/delete", "delete")->name("utilisateurs.delete");
         });
 
         // Routes Historiques des actions

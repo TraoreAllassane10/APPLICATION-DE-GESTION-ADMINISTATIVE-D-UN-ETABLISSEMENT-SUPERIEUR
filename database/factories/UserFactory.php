@@ -24,6 +24,14 @@ class UserFactory extends Factory
         ];
     }
 
+    // Compte dont l'email n'est pas encore vérifié (utilisé par les tests de vérification d'email)
+    public function unverified(): static
+    {
+        return $this->state(fn(array $attributes) => [
+            'email_verified_at' => null,
+        ]);
+    }
+
     public function withoutTwoFactor(): static
     {
         return $this->state(fn(array $attributes) => [
