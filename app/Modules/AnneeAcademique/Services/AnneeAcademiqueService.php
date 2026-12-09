@@ -6,6 +6,7 @@ use App\Models\AnneeUniversitaire;
 use App\Modules\AnneeAcademique\Repositories\AnneeAcademiqueRepository;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\ValidationException;
 
 class AnneeAcademiqueService
 {
@@ -21,6 +22,12 @@ class AnneeAcademiqueService
         });
 
         return $annees_academiques;
+    }
+
+    // Liste des années avec leur nombre d'inscrits (non mise en cache : le nombre évolue à chaque inscription)
+    public function allAvecNombreInscrits()
+    {
+        return $this->anneeAcademiqueRepository->allAvecNombreInscrits();
     }
 
     public function find(string $id)
@@ -41,25 +48,42 @@ class AnneeAcademiqueService
     public function update(AnneeUniversitaire $annee, array $data)
     {
         $annee = $this->anneeAcademiqueRepository->update($annee, $data);
-        
+
         Cache::forget('annees_academiques:all');
+        $this->oublierAnneeActive();
 
         return $annee;
     }
 
+    /**
+     * Supprime une année académique.
+     * Refusée si l'année possède au moins un inscrit (la suppression effacerait
+     * en cascade inscriptions, paiements, notes…).
+     *
+     * @throws ValidationException
+     */
     public function delete(AnneeUniversitaire $annee)
     {
-        $annee = $this->anneeAcademiqueRepository->delete($annee);
+        $nombreInscrits = $annee->inscriptions()->count();
+
+        if ($nombreInscrits > 0) {
+            throw ValidationException::withMessages([
+                'annee' => "Impossible de supprimer l'année « {$annee->libelle} » : {$nombreInscrits} étudiant(s) y sont inscrits.",
+            ]);
+        }
+
+        $resultat = $this->anneeAcademiqueRepository->delete($annee);
 
         Cache::forget('annees_academiques:all');
+        $this->oublierAnneeActive();
 
-        return $annee;
+        return $resultat;
     }
 
-    // Recupere l'annee active
+    // Recupere l'annee active de l'utilisateur connecté (cache propre à chaque utilisateur)
     public function getAnneeActive()
     {
-        $anneeActive = Cache::remember("annee_active", 3600, function() {
+        $anneeActive = Cache::remember($this->cleAnneeActive(), 3600, function () {
             return $this->anneeAcademiqueRepository->anneeActive();
         });
 
@@ -75,18 +99,23 @@ class AnneeAcademiqueService
         return [$anneeActive, $touteLesAnnees];
     }
 
-    // Change d'année
-    public function changeAnneeActive(string $id)
+    // Change l'année de travail de l'utilisateur connecté
+    public function changeAnneeActive(AnneeUniversitaire $annee)
     {
-
-        $user = Auth::user();
-
-        $annee = AnneeUniversitaire::find($id);
-
-        $user->update([
+        Auth::user()->update([
             "annee_active" => $annee->id
         ]);
 
-        Cache::forget('annee_active');
+        $this->oublierAnneeActive();
+    }
+
+    private function cleAnneeActive(): string
+    {
+        return 'annee_active:' . Auth::id();
+    }
+
+    private function oublierAnneeActive(): void
+    {
+        Cache::forget($this->cleAnneeActive());
     }
 }

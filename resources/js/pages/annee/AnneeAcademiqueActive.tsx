@@ -1,80 +1,26 @@
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import {
-    NativeSelect,
-    NativeSelectOption,
-} from '@/components/ui/native-select';
-import useAnnee from '@/hooks/useAnnee';
+import ChangerAnneeActiveForm from '@/features/annee/components/ChangerAnneeActiveForm';
+import { AnneeActiveProps } from '@/features/annee/types/annee.types';
 import AppLayout from '@/layouts/app-layout';
 import ConfigurationLayout from '@/layouts/configurations/ConfigurationLayout';
-import { Annee } from '@/types';
-import { usePage } from '@inertiajs/react';
-import { useState } from 'react';
-
-interface AnneeAcademiqueActiveProps {
-    anneeActive: Annee;
-    annees: Annee[];
-    [key: string]: any;
-}
+import { Head, usePage } from '@inertiajs/react';
 
 const AnneeAcademiqueActive = () => {
-    const { anneeActive, annees } = usePage<AnneeAcademiqueActiveProps>().props;
-    const [annee, setAnnee] = useState('');
-
-    const { changeAnnee } = useAnnee();
-
-    const updateAnneeActive = () => {
-        if (!annee) {
-            return;
-        }
-
-        changeAnnee(annee);
-    };
+    const { anneeActive, annees } = usePage<AnneeActiveProps>().props;
 
     return (
         <AppLayout>
+            <Head title="Année académique active" />
+
             <ConfigurationLayout>
-                <h1 className="text-2xl font-bold">Année Académique Active</h1>
+                <h1 className="text-2xl font-bold">Année académique active</h1>
                 <div className="rounded-md bg-green-100 p-5 text-black">
-                    Année Académiqe Active :{' '}
+                    Année académique active :{' '}
                     <span className="font-bold text-green-500">
-                        {anneeActive.libelle}
+                        {anneeActive?.libelle ?? 'Aucune'}
                     </span>
                 </div>
 
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor="sheet-demo-name">Années Académiques</Label>
-
-                    <div className="flex gap-2">
-                        <NativeSelect
-                            className="w-full"
-                            value={annee}
-                            onChange={(e) => setAnnee(e.target.value)}
-                        >
-                            <NativeSelectOption value="">
-                                Changer d'année
-                            </NativeSelectOption>
-
-                            {annees.map((annee) => (
-                                <NativeSelectOption
-                                    key={annee.id}
-                                    value={annee.id}
-                                >
-                                    {annee.libelle}
-                                </NativeSelectOption>
-                            ))}
-                        </NativeSelect>
-
-                        {annee && (
-                            <Button
-                                className="bg-red-500"
-                                onClick={updateAnneeActive}
-                            >
-                                Changer
-                            </Button>
-                        )}
-                    </div>
-                </div>
+                <ChangerAnneeActiveForm annees={annees} />
             </ConfigurationLayout>
         </AppLayout>
     );

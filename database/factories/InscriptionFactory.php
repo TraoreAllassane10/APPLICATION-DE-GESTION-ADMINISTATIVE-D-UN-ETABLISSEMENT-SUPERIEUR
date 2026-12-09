@@ -25,10 +25,12 @@ class InscriptionFactory extends Factory
             "status" => "Bon",
             "taux_reduction" => 0,
             "frais_annexe" => 20000,
-            "montant_scolarite" => 145000 + 20000,
+            "montant_scolarite" => 145000,
+            // montant_total = frais_annexe + montant_scolarite
+            "montant_total" => 20000 + 145000,
             "type_inscription" => TypeInscription::NOUVELLE->value,
             "etudiant_ip" => Etudiant::factory(),
-            "annee_id" => AnneeUniversitaire::factory()
+            "annee_universitaire_id" => AnneeUniversitaire::factory()
         ];
     }
 

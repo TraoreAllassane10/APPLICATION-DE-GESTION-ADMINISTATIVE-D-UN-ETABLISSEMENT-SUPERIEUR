@@ -19,6 +19,7 @@ class AnneeScolaireResource extends JsonResource
             "libelle" => $this->libelle,
             "date_debut" => $this->date_debut->format("d-m-Y"),
             "date_fin" => $this->date_fin->format("d-m-Y"),
+            "nombre_inscrits" => $this->whenCounted("inscriptions"),
         ];
     }
 }

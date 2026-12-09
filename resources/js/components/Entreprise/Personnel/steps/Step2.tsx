@@ -1,4 +1,5 @@
-import { EtudiantFormData } from '@/types';
+
+import { EtudiantFormData } from '@/features/etudiant/types/etudiant.types';
 import Field from '../Field';
 import TextInput from '../TextInput';
 
@@ -6,7 +7,7 @@ export function Step2({
     data,
     setData,
 }: {
-    data: EtudiantFormData;
+    data: any;
     setData: (d: EtudiantFormData) => void;
 }) {
     return (

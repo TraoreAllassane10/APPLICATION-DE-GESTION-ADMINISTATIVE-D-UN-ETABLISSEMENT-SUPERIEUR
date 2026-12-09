@@ -1,10 +1,11 @@
-import { Etudiant } from '@/types';
+
 import { Link } from '@inertiajs/react';
 import { BookOpen, Calendar, FileText, Hash } from 'lucide-react';
 
 import InfoRow from '../InfoRow';
 import Section from '../Section';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Etudiant } from '../../types/etudiant.types';
 
 const AcademiqueSection = ({ etudiant }: { etudiant: Etudiant }) => {
     return (

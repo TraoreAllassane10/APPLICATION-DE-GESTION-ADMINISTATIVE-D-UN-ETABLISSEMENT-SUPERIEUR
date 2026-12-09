@@ -14,6 +14,11 @@ class AnneeAcademiqueRepository
         return AnneeUniversitaire::orderByDesc("date_fin")->get();
     }
 
+    public function allAvecNombreInscrits()
+    {
+        return AnneeUniversitaire::withCount("inscriptions")->orderByDesc("date_fin")->get();
+    }
+
     public function create(array $data)
     {
         return AnneeUniversitaire::create([
@@ -40,7 +45,8 @@ class AnneeAcademiqueRepository
     public function anneeActive()
     {
         $user = Auth::user();
-        $derniereAnneeId = AnneeUniversitaire::latest()->first()->id;
+        // nullsafe : aucune année en base (installation vierge) ne doit pas faire planter toutes les pages
+        $derniereAnneeId = AnneeUniversitaire::latest()->first()?->id;
 
         if($user->annee_active === null)
         {

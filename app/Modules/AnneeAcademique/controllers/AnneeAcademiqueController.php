@@ -10,8 +10,8 @@ use App\Modules\AnneeAcademique\Resources\AnneeScolaireResource;
 use App\Modules\AnneeAcademique\Services\AnneeAcademiqueService;
 use Carbon\Carbon;
 use Exception;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class AnneeAcademiqueController extends Controller
@@ -19,47 +19,25 @@ class AnneeAcademiqueController extends Controller
     public function __construct(
         protected AnneeAcademiqueService $anneeAcademiqueService
     ) {}
+
     public function index()
     {
-        try {
-            $annees = AnneeScolaireResource::collection($this->anneeAcademiqueService->all());
+        $annees = AnneeScolaireResource::collection($this->anneeAcademiqueService->allAvecNombreInscrits());
 
-            return Inertia::render("annee/Index", [
-                "annees" => $annees
-            ]);
-        } catch (Exception $e) {
-            Log::error('Erreur lors la recuperation de la liste des années', ["erreur" => $e->getMessage()]);
-            return response()->json(["message" => $e->getMessage()]);
-        }
+        return Inertia::render("annee/Index", [
+            "annees" => $annees
+        ]);
     }
 
     public function store(CreateAnneeScolaireRequest $request)
     {
         try {
-            // Validation des entrées
-            $data = $request->validated();
+            $this->anneeAcademiqueService->create($request->validated());
 
-            if (isset($data['estActive'])) {
-                // Raison pour laquelle je n'ai pas utilisé le service ici, c'est que je veux cette annee en collection
-                $anneeActive = AnneeUniversitaire::where("estActive", 1);
-
-                DB::transaction(function () use ($anneeActive, $data) {
-                    $anneeActive->update([[
-                        "estActive" => false
-                    ]]);
-
-                    $this->anneeAcademiqueService->create($data);
-                });
-            } else {
-                //Creation d'une année scolaire
-                $this->anneeAcademiqueService->create($data);
-            }
-
-            return response()->json(["success" => true]);
+            return to_route('annee')->with('success', 'Année académique créée avec succès.');
         } catch (Exception $e) {
             Log::error('Erreur lors de la création d\'une année', ["erreur" => $e->getMessage()]);
-
-            return response()->json(["message" => $e->getMessage()]);
+            throw $e;
         }
     }
 
@@ -79,58 +57,49 @@ class AnneeAcademiqueController extends Controller
     public function update(UpdateAnneeScolaireRequest $request, AnneeUniversitaire $annee)
     {
         try {
-            // Validation des entrées
-            $data = $request->validated();
+            $this->anneeAcademiqueService->update($annee, $request->validated());
 
-            $this->anneeAcademiqueService->update($annee, $data);
-
-            return response()->json(["success" => true]);
+            return to_route('annee')->with('success', 'Année académique modifiée avec succès.');
         } catch (Exception $e) {
             Log::error('Erreur lors de la modification d\'une année', ["erreur" => $e->getMessage()]);
-            return response()->json(["message" => $e->getMessage()]);
+            throw $e;
         }
     }
 
     public function delete(AnneeUniversitaire $annee)
     {
         try {
-            //Suppression d'une année scolaire
             $this->anneeAcademiqueService->delete($annee);
 
-            return response()->json(["success" => true]);
+            return back()->with('success', 'Année académique supprimée.');
+        } catch (ValidationException $e) {
+            // Erreur métier (année avec inscrits) : renvoyée telle quelle au formulaire
+            throw $e;
         } catch (Exception $e) {
             Log::error('Erreur lors de la suppression d\'une année', ["erreur" => $e->getMessage()]);
-            return response()->json(["message" => $e->getMessage()]);
+            throw $e;
         }
     }
 
-    public function editAnneeActive(AnneeUniversitaire $annee)
+    public function editAnneeActive()
     {
-        try {
+        $data = $this->anneeAcademiqueService->editAnneeActive();
 
-            $data = $this->anneeAcademiqueService->editAnneeActive();
-
-            return Inertia::render("annee/AnneeAcademiqueActive", [
-                "anneeActive" => $data[0],
-                "annees" => $data[1]
-            ]);
-        } catch (Exception $e) {
-
-            return response()->json(["message" => $e->getMessage()]);
-        }
+        return Inertia::render("annee/AnneeAcademiqueActive", [
+            "anneeActive" => $data[0],
+            "annees" => $data[1]
+        ]);
     }
 
-    public function changeAnneeActive(string $id)
+    public function changeAnneeActive(AnneeUniversitaire $annee)
     {
         try {
-            $this->anneeAcademiqueService->changeAnneeActive($id);
+            $this->anneeAcademiqueService->changeAnneeActive($annee);
 
-            return response()->json([
-                "success" => true,
-            ]);
+            return to_route('dashboard')->with('success', "Année de travail changée : {$annee->libelle}.");
         } catch (Exception $e) {
             Log::error('Erreur lors du changement de l\'annee', ["erreur" => $e->getMessage()]);
-            return response()->json(["message" => $e->getMessage()]);
+            throw $e;
         }
     }
 }
