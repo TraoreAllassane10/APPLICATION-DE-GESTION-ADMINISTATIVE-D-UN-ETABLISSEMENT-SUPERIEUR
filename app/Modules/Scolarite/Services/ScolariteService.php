@@ -4,7 +4,7 @@ namespace App\Modules\Scolarite\Services;
 
 use App\Models\Scolarite;
 use App\Modules\Scolarite\Repositories\ScolariteRepository;
-use Exception;
+use Illuminate\Validation\ValidationException;
 
 class ScolariteService
 {
@@ -17,35 +17,33 @@ class ScolariteService
         return $this->scolariteRepository->all();
     }
 
-    public function createScolarite(array $data)
+    /**
+     * Crée une scolarité : une seule par (année, niveau, type).
+     *
+     * @throws ValidationException si la classe a déjà une scolarité de ce type pour cette année
+     */
+    public function createScolarite(array $data): Scolarite
     {
-        try {
-            $scolariteExiste = $this->scolariteRepository->scolariteExiste($data['niveau_id'], $data['type']);
-
-            if ($scolariteExiste) {
-                return response()->json([
-                    "success" => false,
-                    "message" => "La classe selectionnée à déjà une scolarité pour les ". $data['type']
-                ]);
-            }
-
-            //Creation d'une scolarite
-            $scolariteCreee = $this->scolariteRepository->create($data);
-
-            if ($scolariteCreee) {
-                return response()->json(["success" => true]);
-            }
-        } catch (Exception $e) {
-            return response()->json(["message" => $e->getMessage()]);
+        if ($this->scolariteRepository->scolariteExiste($data['annee_id'], $data['niveau_id'], $data['type'])) {
+            throw ValidationException::withMessages([
+                'niveau_id' => "La classe sélectionnée a déjà une scolarité « {$data['type']} » pour cette année.",
+            ]);
         }
+
+        return $this->scolariteRepository->create($data);
     }
 
+    /**
+     * Seul le montant est modifiable : l'année, le niveau et le type identifient la scolarité.
+     * Les inscriptions existantes ne changent pas (montants historisés).
+     */
     public function updateScolarite(Scolarite $scolarite, array $data)
     {
-        return $this->scolariteRepository->update($scolarite, $data);
+        return $this->scolariteRepository->updateMontant($scolarite, (int) $data['montant']);
     }
 
-    public function deleteScolarite(Scolarite $scolarite) {
+    public function deleteScolarite(Scolarite $scolarite)
+    {
         return $this->scolariteRepository->delete($scolarite);
     }
 }

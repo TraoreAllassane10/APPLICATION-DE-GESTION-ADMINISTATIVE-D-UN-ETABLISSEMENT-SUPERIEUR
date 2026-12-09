@@ -1,13 +1,4 @@
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import NiveauController from '@/actions/App/Modules/Niveau/Controllers/NiveauController';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -17,22 +8,6 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-    NativeSelect,
-    NativeSelectOption,
-} from '@/components/ui/native-select';
-import {
-    Sheet,
-    SheetClose,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-    SheetTrigger,
-} from '@/components/ui/sheet';
 import {
     Table,
     TableBody,
@@ -41,23 +16,25 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import useNiveau from '@/hooks/useNiveau';
+import NiveauCreateSheet from '@/features/niveau/components/NiveauCreateSheet';
+import NiveauDeleteDialog from '@/features/niveau/components/NiveauDeleteDialog';
 import AppLayout from '@/layouts/app-layout';
-import { Auth, BreadcrumbItem, FiliereData, Niveau } from '@/types';
+import { niveau as niveauIndex } from '@/routes';
+import { Auth, BreadcrumbItem, DataNiveau, FiliereData, Niveau } from '@/types';
 import { fmt } from '@/utils/util';
-import { Link, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ChevronDown,
     Edit,
     GraduationCap,
-    PlusCircle,
     Trash2,
     Users2Icon,
 } from 'lucide-react';
 import { useState } from 'react';
-import toast from 'react-hot-toast';
 
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'Niveau', href: '/niveau' }];
+const breadcrumbs: BreadcrumbItem[] = [
+    { title: 'Niveau', href: niveauIndex().url },
+];
 
 interface NiveauProps {
     niveaux: Niveau;
@@ -69,37 +46,16 @@ interface NiveauProps {
 const Index = () => {
     const { niveaux, filieres, auth } = usePage<NiveauProps>().props;
 
-    const [nom, setNom] = useState('');
-    const [filiere_id, setFiliereId] = useState('');
-    const [selectedId, setSelectedId] = useState<number | null>(null);
+    const [aSupprimer, setASupprimer] = useState<DataNiveau | null>(null);
 
     // Verifie si l'utilisateur est possède le rôle de l'administrateur
     const isAdmin = auth.user?.roles?.some(
         (role) => role.name == 'Administrateur',
     );
 
-    const { createNiveau, deleteNiveau } = useNiveau();
-
-    const handleSubmit = async () => {
-        if (nom === '' || filiere_id === '') {
-            toast.error('Veuillez remplir tous les champs !');
-            return;
-        }
-        
-        await createNiveau({ nom, filiere_id });
-        setNom('');
-        setFiliereId('');
-    };
-
-    const handleDelete = async () => {
-        if (selectedId) {
-            await deleteNiveau(selectedId);
-            setSelectedId(null);
-        }
-    };
-
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title="Classes" />
             <div className="space-y-5 p-6">
                 {/* Header */}
                 <div className="flex items-center justify-between">
@@ -112,61 +68,7 @@ const Index = () => {
                         </p>
                     </div>
 
-                    <Sheet>
-                        <SheetTrigger asChild>
-                            <Button className="gap-2 transition duration-300 hover:bg-red-700">
-                                <PlusCircle className="h-4 w-4" />
-                                Ajouter un niveau
-                            </Button>
-                        </SheetTrigger>
-                        <SheetContent>
-                            <SheetHeader>
-                                <SheetTitle>Nouveau niveau</SheetTitle>
-                                <SheetDescription>
-                                    Renseignez les informations du nouveau
-                                    niveau.
-                                </SheetDescription>
-                            </SheetHeader>
-                            <div className="grid flex-1 auto-rows-min gap-6 px-4">
-                                <div className="grid gap-3">
-                                    <Label>Nom du niveau</Label>
-                                    <Input
-                                        placeholder="Ex : IDA 1, IDA 2…"
-                                        value={nom}
-                                        onChange={(e) => setNom(e.target.value)}
-                                    />
-                                </div>
-                                <div className="grid gap-3">
-                                    <Label>Filière</Label>
-                                    <NativeSelect
-                                        className="w-full"
-                                        value={filiere_id}
-                                        onChange={(e) =>
-                                            setFiliereId(e.target.value)
-                                        }
-                                    >
-                                        <NativeSelectOption value="" />
-                                        {filieres.data.map((filiere) => (
-                                            <NativeSelectOption
-                                                key={filiere.id}
-                                                value={filiere.id}
-                                            >
-                                                {filiere.nom}
-                                            </NativeSelectOption>
-                                        ))}
-                                    </NativeSelect>
-                                </div>
-                            </div>
-                            <SheetFooter>
-                                <Button onClick={handleSubmit}>
-                                    Enregistrer
-                                </Button>
-                                <SheetClose asChild>
-                                    <Button variant="outline">Fermer</Button>
-                                </SheetClose>
-                            </SheetFooter>
-                        </SheetContent>
-                    </Sheet>
+                    <NiveauCreateSheet filieres={filieres.data} />
                 </div>
 
                 {/* Tableau */}
@@ -269,7 +171,11 @@ const Index = () => {
                                                 >
                                                     <DropdownMenuItem asChild>
                                                         <Link
-                                                            href={`/niveau/${niveau.id}/edit`}
+                                                            href={
+                                                                NiveauController.edit(
+                                                                    niveau.id,
+                                                                ).url
+                                                            }
                                                             className="flex cursor-pointer items-center gap-2"
                                                         >
                                                             <Edit className="h-4 w-4" />{' '}
@@ -279,7 +185,11 @@ const Index = () => {
 
                                                     <DropdownMenuItem asChild>
                                                         <Link
-                                                            href={`/niveau/${niveau.id}/liste-de-classe`}
+                                                            href={
+                                                                NiveauController.listeDeClasse(
+                                                                    niveau.id,
+                                                                ).url
+                                                            }
                                                             className="flex cursor-pointer items-center gap-2"
                                                         >
                                                             <Users2Icon className="h-4 w-4" />{' '}
@@ -291,8 +201,8 @@ const Index = () => {
 
                                                     <DropdownMenuItem
                                                         onClick={() =>
-                                                            setSelectedId(
-                                                                niveau.id,
+                                                            setASupprimer(
+                                                                niveau,
                                                             )
                                                         }
                                                         className="cursor-pointer gap-2 text-destructive focus:text-destructive"
@@ -310,35 +220,10 @@ const Index = () => {
                     </Table>
                 </Card>
 
-                {/* Dialog confirmation suppression */}
-                <AlertDialog
-                    open={!!selectedId}
-                    onOpenChange={(open) => {
-                        if (!open) setSelectedId(null);
-                    }}
-                >
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>
-                                Supprimer ce niveau ?
-                            </AlertDialogTitle>
-                            <AlertDialogDescription>
-                                Cette action est irréversible. La suppression de
-                                ce niveau peut entraîner une perte de données
-                                liées (inscriptions, scolarités, séances, etc.).
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel>Annuler</AlertDialogCancel>
-                            <AlertDialogAction
-                                onClick={handleDelete}
-                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                            >
-                                Supprimer
-                            </AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
+                <NiveauDeleteDialog
+                    niveau={aSupprimer}
+                    onFermer={() => setASupprimer(null)}
+                />
             </div>
         </AppLayout>
     );

@@ -31,14 +31,9 @@ class ScolariteRepository
         ]);
     }
 
-    public function update(Scolarite $scolarite, array $data)
+    public function updateMontant(Scolarite $scolarite, int $montant)
     {
-        return $scolarite->update([
-            "annee_universitaire_id" => $data['annee_id'],
-            "niveau_id" => $data['niveau_id'],
-            "type" => $data['type'],
-            "montant" => $data['montant'],
-        ]);
+        return $scolarite->update(["montant" => $montant]);
     }
 
     public function delete(Scolarite $scolarite)
@@ -46,13 +41,11 @@ class ScolariteRepository
         return $scolarite->delete();
     }
 
-    public function scolariteExiste(string $niveau_id, string $type)
+    public function scolariteExiste(int|string $anneeId, int|string $niveauId, string $type): bool
     {
-        $anneeActive = $this->anneeAcademiqueRepository->anneeActive();
-
-        return Scolarite::where("niveau_id", $niveau_id)
+        return Scolarite::where("annee_universitaire_id", $anneeId)
+            ->where("niveau_id", $niveauId)
             ->where("type", $type)
-            ->where('annee_universitaire_id', $anneeActive->id)
             ->exists();
     }
 }

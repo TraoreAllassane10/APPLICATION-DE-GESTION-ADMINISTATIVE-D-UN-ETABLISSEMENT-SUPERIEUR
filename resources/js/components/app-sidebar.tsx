@@ -1,3 +1,4 @@
+import FraisAnnexeController from '@/actions/App/Modules/FraisAnnexe/Controllers/FraisAnnexeController';
 import { NavFooter } from '@/components/nav-footer';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -26,6 +27,7 @@ import {
     BellDotIcon,
     ClipboardList,
     ClipboardPen,
+    Coins,
     CreditCard,
     GraduationCap,
     History,
@@ -104,6 +106,11 @@ export function AppSidebar() {
                       icon: Receipt,
                   },
                   {
+                      title: 'Frais annexes',
+                      href: FraisAnnexeController.index(),
+                      icon: Coins,
+                  },
+                  {
                       title: 'Paiements',
                       href: '/paiements',
                       icon: CreditCard,
@@ -138,6 +145,11 @@ export function AppSidebar() {
                       title: 'Scolarités',
                       href: '/scolarite',
                       icon: Receipt,
+                  },
+                  {
+                      title: 'Frais annexes',
+                      href: FraisAnnexeController.index(),
+                      icon: Coins,
                   },
                   {
                       title: 'Paiements',

@@ -6,32 +6,31 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateNiveauRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
     /**
-     * Get the validation rules that apply to the request.
-     *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
-   public function rules(): array
+    public function rules(): array
     {
         return [
-            "nom" => "required",
-            "filiere_id" => ["required", "numeric"]
+            "nom" => ["required", "string", "max:255"],
+            "filiere_id" => ["required", "integer", "exists:filieres,id"],
         ];
     }
 
-    public function messages()
+    public function messages(): array
     {
         return [
-            "nom.required" => "Le nom de la filiere est requis",
-            "filiere_id.required" => "Veuillez choisir une filiere",
+            "nom.required" => "Le nom du niveau est requis.",
+            "nom.string" => "Le nom du niveau doit être un texte.",
+            "nom.max" => "Le nom du niveau ne doit pas dépasser 255 caractères.",
+            "filiere_id.required" => "Veuillez choisir une filière.",
+            "filiere_id.integer" => "La filière sélectionnée est invalide.",
+            "filiere_id.exists" => "La filière sélectionnée n'existe pas.",
         ];
     }
 }

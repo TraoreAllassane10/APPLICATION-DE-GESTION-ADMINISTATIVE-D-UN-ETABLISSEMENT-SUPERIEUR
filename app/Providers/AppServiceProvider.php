@@ -18,12 +18,14 @@ use App\Modules\Evaluation\Events\EvaluationNoteUpdated;
 use App\Modules\Evaluation\Events\EvaluationUpdated;
 use App\Modules\Evaluation\Policies\ProfesseurEvaluationPolicy;
 use App\Modules\Filiere\Observers\FiliereObserver;
+use App\Modules\FraisAnnexe\Observers\FraisAnnexeObserver;
 use App\Modules\Inscription\Observers\InscriptionObserver;
 use App\Modules\Moyenne\Listeners\UpdateMoyenneEnseignement;
 use App\Modules\Niveau\Observers\NiveauObserver;
 use App\Modules\Note\Observers\NoteObserver;
 use App\Modules\Paiement\Observers\PaiementObserver;
 use App\Modules\Scolarite\Observers\ScolariteObserver;
+use App\Modules\Utilisateur\Observers\UserObserver;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -84,6 +86,8 @@ class AppServiceProvider extends ServiceProvider
         Filiere::observe(FiliereObserver::class);
         Niveau::observe(NiveauObserver::class);
         Note::observe(NoteObserver::class);
+        \App\Models\FraisConfiguration::observe(FraisAnnexeObserver::class);
+        \App\Models\User::observe(UserObserver::class);
 
         // Enregistrement des events
         Event::listen(
