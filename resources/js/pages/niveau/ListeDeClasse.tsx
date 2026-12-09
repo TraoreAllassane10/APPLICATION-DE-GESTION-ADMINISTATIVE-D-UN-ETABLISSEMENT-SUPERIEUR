@@ -11,7 +11,8 @@ import {
 import Avatar from '@/features/etudiant/components/Avatar';
 import { Etudiant } from '@/features/etudiant/types/etudiant.types';
 import AppLayout from '@/layouts/app-layout';
-import { BreadcrumbItem, DataNiveau } from '@/types';
+import { show as showEtudiant } from '@/routes/etudiants';
+import { Auth, BreadcrumbItem, DataNiveau } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { Folder, GraduationCap, Printer, Sheet } from 'lucide-react';
 
@@ -29,11 +30,19 @@ const breadcrumbs: BreadcrumbItem[] = [
 interface ListeEtudiantProps {
     liste: Etudiant[];
     niveau: DataNiveau;
+    auth: Auth;
     [key: string]: unknown;
 }
 
 const ListeDeClasse = () => {
-    const { liste, niveau } = usePage<ListeEtudiantProps>().props;
+    const { liste, niveau, auth } = usePage<ListeEtudiantProps>().props;
+
+    // Le dossier étudiant n'est accessible qu'à l'Administrateur et à la Secrétaire de scolarité
+    // (même règle que le middleware des routes étudiants)
+    const peutConsulterDossier =
+        auth.user?.roles?.some((role) =>
+            ['Administrateur', 'Secrétaire de scolarité'].includes(role.name),
+        ) ?? false;
 
     const handleExportExcel = () => {
         window.location.href = `/niveau/${niveau.id}/liste-de-classe/export`
@@ -140,17 +149,21 @@ const ListeDeClasse = () => {
                                             </TableCell>
 
                                             <TableCell>
-                                                <Link
-                                                    href={`/etudiants/${etudiant.ip}/show`}
-                                                >
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
+                                                {peutConsulterDossier && (
+                                                    <Link
+                                                        href={showEtudiant(
+                                                            etudiant.ip,
+                                                        )}
                                                     >
-                                                        <Folder className="text-purple-500" />
-                                                        Consulter son dossier
-                                                    </Button>
-                                                </Link>
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                        >
+                                                            <Folder className="text-purple-500" />
+                                                            Consulter son dossier
+                                                        </Button>
+                                                    </Link>
+                                                )}
                                             </TableCell>
                                         </TableRow>
                                     ))

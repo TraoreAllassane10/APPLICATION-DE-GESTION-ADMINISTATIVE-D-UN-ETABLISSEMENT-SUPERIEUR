@@ -1,16 +1,32 @@
 <?php
 
+use App\Enums\RoleUser;
 use App\Enums\StatutEtudiant;
 use App\Models\Etudiant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
 
-test('Un utilisateur peut creer un etudiant', function () {
+beforeEach(function () {
+    foreach (RoleUser::cases() as $role) {
+        Role::firstOrCreate(['name' => $role->value]);
+    }
+});
+
+// Crée un utilisateur avec le rôle donné (Administrateur par défaut)
+function utilisateurEtudiantAvecRole(RoleUser $role = RoleUser::ADMINISTRATEUR): User
+{
     $user = User::factory()->create();
-    $this->actingAs($user);
+    $user->assignRole($role->value);
+
+    return $user;
+}
+
+test('Un administrateur peut creer un etudiant', function () {
+    $this->actingAs(utilisateurEtudiantAvecRole());
 
     $data = [
         "ip" => strtoupper(Str::random(10)),
@@ -38,9 +54,8 @@ test('Un utilisateur peut creer un etudiant', function () {
     $this->assertDatabaseCount("etudiants", 1);
 });
 
-test("Un utilisateur peut modifier un etudiant", function () {
-    $user = User::factory()->create();
-    $this->actingAs($user);
+test("Un administrateur peut modifier un etudiant", function () {
+    $this->actingAs(utilisateurEtudiantAvecRole());
 
     $etudiant = Etudiant::factory()->create();
 
@@ -71,4 +86,57 @@ test("Un utilisateur peut modifier un etudiant", function () {
         "nom" => "Traore",
         "prenom" => "Allassane"
     ]);
+});
+
+test("La secrétaire de scolarité peut consulter la liste des étudiants", function () {
+    $this->actingAs(utilisateurEtudiantAvecRole(RoleUser::SCOLARITE));
+
+    $this->get('/etudiants')->assertOk();
+});
+
+test("L'administrateur peut consulter la liste des étudiants", function () {
+    $this->actingAs(utilisateurEtudiantAvecRole());
+
+    $this->get('/etudiants')->assertOk();
+});
+
+test("La secrétaire de scolarité peut supprimer un étudiant", function () {
+    $this->actingAs(utilisateurEtudiantAvecRole(RoleUser::SCOLARITE));
+    $etudiant = Etudiant::factory()->create();
+
+    $this->delete("/etudiants/{$etudiant->ip}/delete", [], ['accept' => 'application/json'])
+        ->assertSuccessful();
+
+    $this->assertDatabaseMissing('etudiants', ['ip' => $etudiant->ip]);
+});
+
+test("Un utilisateur sans rôle autorisé ne peut ni consulter, ni créer, ni modifier, ni supprimer un étudiant", function (?RoleUser $role) {
+    $user = User::factory()->create();
+    if ($role) {
+        $user->assignRole($role->value);
+    }
+    $this->actingAs($user);
+
+    $etudiant = Etudiant::factory()->create();
+
+    $this->get('/etudiants')->assertForbidden();
+    $this->get('/etudiants/create')->assertForbidden();
+    $this->get("/etudiants/{$etudiant->ip}/show")->assertForbidden();
+    $this->get("/etudiants/{$etudiant->ip}/edit")->assertForbidden();
+    $this->get("/etudiants/{$etudiant->ip}/fiche")->assertForbidden();
+    $this->get("/etudiants/{$etudiant->ip}/certificat-scolarite")->assertForbidden();
+    $this->post('/etudiants', ['nom' => 'Test'])->assertForbidden();
+    $this->put("/etudiants/{$etudiant->ip}/update", ['nom' => 'Test'])->assertForbidden();
+    $this->delete("/etudiants/{$etudiant->ip}/delete")->assertForbidden();
+
+    $this->assertDatabaseHas('etudiants', ['ip' => $etudiant->ip]);
+})->with([
+    'comptable' => [RoleUser::COMPTABLE],
+    'inspecteur pédagogique' => [RoleUser::INSPECTEUR_PEDAGOGIQUE],
+    'professeur' => [RoleUser::PROFESSEUR],
+    'sans rôle' => [null],
+]);
+
+test("Un visiteur non connecté est redirigé vers la connexion", function () {
+    $this->get('/etudiants')->assertRedirect('/login');
 });

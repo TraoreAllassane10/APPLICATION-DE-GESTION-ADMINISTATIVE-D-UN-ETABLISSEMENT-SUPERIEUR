@@ -42,7 +42,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/configurations', [AnneeAcademiqueController::class, "editAnneeActive"])->name('edit.anneeActive');
 
     // Dashboard
-    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::middleware(["role:Administrateur,Secrétaire de scolarité,Comptable,Inspecteur pedagogique"])
+        ->get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     //Routes annnée academique
     Route::controller(AnneeAcademiqueController::class)->group(function () {
@@ -59,9 +60,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put("annee/{annee}/change-annee", "changeAnneeActive")->name("annee.change");
     });
 
-    //Routes Etudiant
+    // Routes Etudiant : réservées à l'Administrateur et à la Secrétaire de scolarité
     Route::controller(EtudiantController::class)
-        ->middleware(["role:Administrateur, Secrétaire de scolarité"])
+        ->middleware(["role:Administrateur,Secrétaire de scolarité"])
         ->group(function () {
             Route::get("etudiants", "index")->name("etudiants");
             Route::get("etudiants/{etudiant}/show", "show")->name("etudiants.show");
@@ -77,12 +78,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Routes Inscription
     Route::controller(InscriptionController::class)
-        ->middleware(["administrateur", "service_scolarite", "comptable"])
+        ->middleware(["role:Administrateur,Secrétaire de scolarité,Comptable"])
         ->group(function () {
             Route::get("/inscriptions", "index")->name("inscriptions.index");
             Route::get("/inscriptions/create",  "create")->name("inscriptions.create");
             Route::post("/inscriptions", "store")->name("inscriptions.store");
-
             Route::get("/inscriptions/{inscription}", "show")->name("inscriptions.show");
             Route::get("/inscriptions/{inscription}/edit", "edit")->name("inscriptions.edit");
             Route::put("/inscriptions/{inscription}/update", "update")->name("inscriptions.update");
@@ -90,16 +90,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
 
     // Routes Professeur
-    Route::controller(ProfesseurController::class)->group(function () {
-        Route::get("professeur", "index")->name("professeur");
-        Route::get("professeur/create", "create")->name("professeur.create");
-        Route::post("professeur", "store")->name("professeur.store");
-        Route::get("professeur/{professeur}/show", "show")->name("professeur.show");
-        Route::get("professeur/{professeur}/edit", "edit")->name("professeur.edit");
-        Route::put("professeur/{professeur}/update", "update")->name("professeur.update");
-        Route::delete("professeur/{professeur}/delete", "delete")->name("professeur.delete");
-        Route::get("professeur/export", "export")->name("professeur.export");
-    });
+    Route::controller(ProfesseurController::class)
+        ->middleware(["role:Administrateur,Inspecteur pedagogique"])
+        ->group(function () {
+            Route::get("professeur", "index")->name("professeur");
+            Route::get("professeur/create", "create")->name("professeur.create");
+            Route::post("professeur", "store")->name("professeur.store");
+            Route::get("professeur/{professeur}/show", "show")->name("professeur.show");
+            Route::get("professeur/{professeur}/edit", "edit")->name("professeur.edit");
+            Route::put("professeur/{professeur}/update", "update")->name("professeur.update");
+            Route::delete("professeur/{professeur}/delete", "delete")->name("professeur.delete");
+            Route::get("professeur/export", "export")->name("professeur.export");
+        });
 
     // Routes Niveau
     Route::controller(NiveauController::class)->group(function () {
@@ -109,9 +111,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put("niveau/{niveau}/update", "update")->name("niveau.update");
         Route::delete("niveau/{niveau}/delete", "delete")->name("niveau.delete");
 
-        Route::get("/niveau/{niveau}/liste-de-classe", "listeDeClasse")->name("niveau.liste");
-        Route::get("/niveau/{niveau}/liste-de-classe/imprimer", "downloadListeDeClase")->name("niveau.liste.download");
-        Route::get("/niveau/{niveau}/liste-de-classe/export", "exportListeDeClasseExcel")->name("niveau.liste.export");
+        Route::middleware(["role:Administrateur,Secrétaire de scolarité,Comptable,Inspecteur pedagogique"])->group(function () {
+            Route::get("/niveau/{niveau}/liste-de-classe", "listeDeClasse")->name("niveau.liste");
+            Route::get("/niveau/{niveau}/liste-de-classe/imprimer", "downloadListeDeClase")->name("niveau.liste.download");
+            Route::get("/niveau/{niveau}/liste-de-classe/export", "exportListeDeClasseExcel")->name("niveau.liste.export");
+        });
     });
 
     Route::controller(NotificationController::class)->group(function () {
