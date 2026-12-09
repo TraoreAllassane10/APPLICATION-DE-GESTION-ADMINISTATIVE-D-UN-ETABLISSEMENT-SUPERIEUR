@@ -21,7 +21,7 @@ class UserService
 
     public function getAllUtilisateurs()
     {
-        return User::with('professeur:id,user_id,nom_prenom')->latest()->get();
+        return User::with('professeur:id,user_id,nom_prenom')?->latest()->get();
     }
 
     /**
