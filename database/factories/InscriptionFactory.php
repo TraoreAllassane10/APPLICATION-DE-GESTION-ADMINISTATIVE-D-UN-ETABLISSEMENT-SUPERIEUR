@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Enums\TypeInscription;
+use App\Modules\Inscription\Enums\TypeInscription;
 use App\Models\AnneeUniversitaire;
 use App\Models\Etudiant;
 use App\Models\Niveau;

@@ -23,6 +23,8 @@ import { AnneeUniversitaire } from '../types/bulletin.types';
 
 interface FilterSectionProps {
     annees: AnneeUniversitaire[];
+    // Année de travail de l'utilisateur, signalée « (En cours) » dans la liste
+    anneeActiveId?: number;
     selectedAnnee: string;
     onSelectedAnnee: (value: string) => void;
     niveaux: DataNiveau[];
@@ -46,6 +48,7 @@ interface FilterSectionProps {
 
 export default function FilterSection({
     annees,
+    anneeActiveId,
     selectedAnnee,
     onSelectedAnnee,
     niveaux,
@@ -99,7 +102,7 @@ export default function FilterSection({
                                 {annees.map((a) => (
                                     <SelectItem key={a.id} value={a.id.toString()}>
                                         {a.libelle}{' '}
-                                        {a.estActive && '(En cours)'}
+                                        {a.id === anneeActiveId && '(En cours)'}
                                     </SelectItem>
                                 ))}
                             </SelectContent>

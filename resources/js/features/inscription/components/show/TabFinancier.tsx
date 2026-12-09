@@ -1,12 +1,18 @@
-import { useState } from 'react';
 import { fmt } from '@/utils/util';
-import { ChevronDown, Download, PlusCircle } from 'lucide-react';
+import { ChevronDown, Download, PlusCircle, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '../../../../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../../../../components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+} from '../../../../components/ui/card';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '../../../../components/ui/dropdown-menu';
 import { Progress } from '../../../../components/ui/progress';
@@ -20,9 +26,14 @@ import {
     TableRow,
 } from '../../../../components/ui/table';
 import ModalPaiement from '../../../paiement/components/ModalPaiement';
+import PaiementDeleteDialog, {
+    PaiementASupprimer,
+} from '../../../paiement/components/PaiementDeleteDialog';
 import { Inscription } from '../../types/inscription.types';
 export default function TabFinancier({ ins }: { ins: Inscription }) {
     const [modalOpen, setModalOpen] = useState(false);
+    const [paiementASupprimer, setPaiementASupprimer] =
+        useState<PaiementASupprimer | null>(null);
 
     const progression =
         ins.montant_total > 0
@@ -94,10 +105,10 @@ export default function TabFinancier({ ins }: { ins: Inscription }) {
                         Historique des paiements
                     </CardTitle>
 
-                    <div className="flex shrink-0 gap-2 place-items-center">
-                        {reste === 0 ? (
+                    <div className="flex shrink-0 place-items-center gap-2">
+                        {reste <= 0 ? (
                             <span className="font-bold text-red-500">
-                                Solde
+                                {reste === 0 ? 'Soldé' : 'Trop-perçu'}
                             </span>
                         ) : (
                             <Button
@@ -171,7 +182,7 @@ export default function TabFinancier({ ins }: { ins: Inscription }) {
                                                     size="sm"
                                                     className="h-8 gap-1 opacity-0 transition-opacity group-hover:opacity-100"
                                                 >
-                                                    Reçu{' '}
+                                                    Actions{' '}
                                                     <ChevronDown className="h-3 w-3" />
                                                 </Button>
                                             </DropdownMenuTrigger>
@@ -189,6 +200,21 @@ export default function TabFinancier({ ins }: { ins: Inscription }) {
                                                         Télécharger le reçu
                                                     </a>
                                                 </DropdownMenuItem>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem
+                                                    className="cursor-pointer gap-2 text-destructive focus:text-destructive"
+                                                    onSelect={() =>
+                                                        setPaiementASupprimer({
+                                                            id: p.id,
+                                                            reference:
+                                                                p.reference,
+                                                            montant: p.montant,
+                                                        })
+                                                    }
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                    Supprimer
+                                                </DropdownMenuItem>
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
@@ -204,6 +230,11 @@ export default function TabFinancier({ ins }: { ins: Inscription }) {
                 onClose={() => setModalOpen(false)}
                 resteAPayer={reste}
                 inscriptionId={ins.id}
+            />
+
+            <PaiementDeleteDialog
+                paiement={paiementASupprimer}
+                onFermer={() => setPaiementASupprimer(null)}
             />
         </div>
     );

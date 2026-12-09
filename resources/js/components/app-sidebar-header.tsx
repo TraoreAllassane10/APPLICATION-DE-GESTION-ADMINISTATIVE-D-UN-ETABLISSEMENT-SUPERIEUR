@@ -27,7 +27,7 @@ export function AppSidebarHeader({
     const {
         anneeActive,
         auth: { user },
-    } = usePage<{ anneeActive: Annee; auth: Auth }>().props;
+    } = usePage<{ anneeActive: Annee | null; auth: Auth }>().props;
 
     return (
         <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border/50 px-6 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 md:px-4">
@@ -92,7 +92,7 @@ export function AppSidebarHeader({
                 </Popover>
 
                 <Badge variant="destructive">
-                    Année Académique: {anneeActive.libelle ?? '-'}
+                    Année Académique: {anneeActive?.libelle ?? 'Aucune'}
                 </Badge>
             </div>
         </header>

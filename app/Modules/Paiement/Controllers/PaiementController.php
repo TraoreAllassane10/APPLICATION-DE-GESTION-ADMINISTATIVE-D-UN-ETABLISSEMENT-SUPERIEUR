@@ -10,6 +10,7 @@ use App\Modules\Paiement\Services\PaiementService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class PaiementController extends Controller
@@ -31,16 +32,36 @@ class PaiementController extends Controller
         ]);
     }
 
-    public function store(CreatePaiementRequest $request, string $inscriptionId)
+    public function store(CreatePaiementRequest $request, Inscription $inscription)
     {
         try {
-            $data = $request->validated();
+            $this->paiementService->createPaiement($inscription->id, $request->validated());
 
-            return $this->paiementService->createPaiement($inscriptionId, $data);
+            return back()->with('success', 'Paiement enregistré avec succès.');
+        } catch (ValidationException $e) {
+            // Erreurs métier (soldé, dépassement du reste) : affichées sous le champ
+            throw $e;
         } catch (Exception $e) {
-
             Log::error('Erreur lors de l\'enregistrement d\'un paiement', ["erreur" => $e->getMessage()]);
-            return response()->json(['success' => false, 'message' => 'Erreur lors de l\'enregistrement d\'un paiement']);
+
+            throw ValidationException::withMessages([
+                'montant' => "Erreur lors de l'enregistrement du paiement. Veuillez réessayer.",
+            ]);
+        }
+    }
+
+    public function delete(Paiement $paiement)
+    {
+        try {
+            $this->paiementService->deletePaiement($paiement);
+
+            return back()->with('success', 'Paiement supprimé avec succès.');
+        } catch (Exception $e) {
+            Log::error('Erreur lors de la suppression d\'un paiement', ["erreur" => $e->getMessage()]);
+
+            throw ValidationException::withMessages([
+                'paiement' => 'Erreur lors de la suppression du paiement. Veuillez réessayer.',
+            ]);
         }
     }
 

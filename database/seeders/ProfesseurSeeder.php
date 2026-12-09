@@ -13,8 +13,8 @@ class ProfesseurSeeder extends Seeder
      */
     public function run(): void
     {
-        // Recherche de l'année universitaire active (ou existante)
-        $anneeActive = AnneeUniversitaire::where('estActive', 1)->first() ?? AnneeUniversitaire::first();
+        // Année universitaire la plus récente
+        $anneeActive = AnneeUniversitaire::orderByDesc('date_fin')->first();
 
         if ($anneeActive) {
             // Créer 40 professeurs rattachés à l'année universitaire en cours

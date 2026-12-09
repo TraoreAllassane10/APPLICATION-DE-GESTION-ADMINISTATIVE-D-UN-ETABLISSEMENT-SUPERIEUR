@@ -73,7 +73,7 @@ test("L'année active est propre à chaque utilisateur", function () {
     $this->actingAs($utilisateurA);
     expect($service->getAnneeActive()->id)->toBe($anneeA->id);
 
-    // Le cache de A ne doit pas être servi à B
+    // L'année de A ne doit pas être servie à B
     $this->actingAs($utilisateurB);
     expect($service->getAnneeActive()->id)->toBe($anneeB->id);
 });
@@ -198,7 +198,7 @@ test("Tout utilisateur connecté peut changer son année active", function (Role
     'professeur' => [RoleUser::PROFESSEUR],
 ]);
 
-test("Changer d'année vide le cache de l'année active de l'utilisateur", function () {
+test("Changer d'année est pris en compte immédiatement", function () {
     $user = utilisateurAnneeAvecRole();
     $this->actingAs($user);
 

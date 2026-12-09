@@ -36,7 +36,8 @@ Route::get('/', function () {
 })->name('home');
 
 
-Route::middleware(['auth', 'verified'])->group(function () {
+// annee.requise : sans année de travail, redirige l'admin vers /annee et renvoie 409 aux autres (sauf années, configuration, notifications)
+Route::middleware(['auth', 'verified', 'annee.requise'])->group(function () {
 
     // Configurations
     Route::get('/configurations', [AnneeAcademiqueController::class, "editAnneeActive"])->name('edit.anneeActive');
@@ -134,6 +135,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/paiements', 'index')->name('paiements');
             Route::post("/inscriptions/{inscription}/paiement", "store")->name("paiements.store");
             Route::get('/paiements/{paiement}/recu', "recu")->name('paiements.recu');
+            Route::delete('/paiements/{paiement}/delete', "delete")->name('paiements.delete');
             Route::get('/inscriptions/{inscription}/recap-paiements', "recapitulatifPaiement")->name('paiements.recap');
             Route::get('/paiements/export', "exportPaiements")->name('paiements.exportPaiements');
         });

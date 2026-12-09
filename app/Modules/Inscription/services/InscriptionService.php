@@ -12,7 +12,8 @@ use App\Modules\Inscription\repositories\InscriptionRepository;
 use App\Modules\Niveau\Services\NiveauService;
 use App\Modules\Scolarite\Enums\ScolariteType;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class InscriptionService
 {
@@ -58,154 +59,128 @@ class InscriptionService
         return $this->inscriptionRepository->find($inscription);
     }
 
-    public function create(array $data)
+    /**
+     * Crée une inscription avec ses niveaux (transaction).
+     *
+     * @throws ValidationException pour toute erreur métier (déjà inscrit, tarifs manquants, réduction invalide)
+     */
+    public function create(array $data): Inscription
     {
-        // Recuperation l'etudiant et l'annee universitaire dans la bd
         $etudiant = $this->etudiantService->findByIp($data['etudiant_ip']);
         $anneeUniversitaire = $this->anneeAcademiqueService->find($data['annee_id']);
 
-        if ($etudiant && $anneeUniversitaire) {
-
-            // Verifie si l'etudiant est déjè inscrit durant l'annee choisie
-            $estInscrit = $this->etudiantDejaInscriptionDurantAnneeSelectionnee($etudiant->ip, $anneeUniversitaire->id);
-
-            if (!empty($estInscrit)) {
-                return response()->json([
-                    "success" => false,
-                    "message" => "Cet etudiant est déjà inscrit pour l'année selectionné"
-                ]);
-            }
-
-            // Recuperation de la scolarite et des frais annexe
-            $frais_annexe = FraisConfiguration::where("type", "frais_annexe")->first();
-
-            if (!$frais_annexe) {
-                return response()->json([
-                    "success" => false,
-                    "message" => "Aucun frais annexe trouve."
-                ]);
-            }
-
-            // Type de scolarite selon le statut de l'etudiant
-            $typeScolarite = $etudiant->statut == StatutEtudiant::NAFF->value ? ScolariteType::NAFF->value : ScolariteType::AFFECTE->value;
-
-            // Liste des scolarite en foction des niveaux choisit
-            $scolarites = Scolarite::whereIn("niveau_id", $data['niveaux'])
-                ->whereIn("type", [$typeScolarite, ScolariteType::LICENCE->value])
-                ->get();
-
-
-            if ($scolarites->count() !== count($data['niveaux'])) {
-                return response()->json([
-                    "success" => false,
-                    "message" => "Certains niveaux sélectionnés n'ont pas encore de scolarité définie."
-                ]);
-            }
-
-            // Scolarite total sans frais annexe
-            $scolarite = $scolarites->sum("montant");
-
-            // Calcul de la réduction : priorité au montant fixe, sinon au taux.
-            // Les deux étant mutuellement exclusifs (validé en amont), un seul est non nul.
-            $tauxReduction    = $data['taux_reduction'] ?? null;
-            $montantReduction = $data['montant_reduction'] ?? null;
-
-            if ($montantReduction !== null && $montantReduction > 0) {
-                // Réduction saisie en montant fixe
-                if ($montantReduction > $scolarite) {
-                    return response()->json([
-                        "success" => false,
-                        "message" => "Le montant de réduction ({$montantReduction}) ne peut pas dépasser la scolarité de référence ({$scolarite})."
-                    ]);
-                }
-                $reductionCalculee = (int) $montantReduction;
-            } elseif ($tauxReduction !== null && $tauxReduction > 0) {
-                // Réduction saisie en pourcentage
-                $reductionCalculee = (int) round(($scolarite * $tauxReduction) / 100);
-            } else {
-                // Aucune réduction
-                $reductionCalculee = 0;
-            }
-
-            $scolariteApresReduction = $scolarite - $reductionCalculee;
-
-            // Calucle du montant total avec les frais annexe
-            $montantTotalScolarite = $frais_annexe->montant + $scolariteApresReduction;
-
-            // Enregistrement de l'inscription
-            $inscription = $this->inscriptionRepository->create($data, $frais_annexe, $scolariteApresReduction, $montantTotalScolarite, $etudiant, $anneeUniversitaire);
-
-            // Vider le cache de statistique
-            Cache::forget('dashboard:stats');
-
-            if ($inscription) {
-                $inscription->niveaux()->attach($data['niveaux']);
-
-                return response()->json([
-                    "success" => true,
-                    "message" => "{$inscription->etudiant->nom} {$inscription->etudiant->prenom} Inscrit avec succès"
-                ]);
-            }
-        }
-    }
-
-    public function update(Inscription $inscription, array $data)
-    {
-        // Type de scolarite selon le statut de l'etudiant
-        $typeScolarite = $inscription->etudiant->statut == StatutEtudiant::NAFF->value ? ScolariteType::NAFF->value : ScolariteType::AFFECTE->value;
-
-        // Liste des scolarite en fonction des niveaux choisit
-        $scolarites = Scolarite::whereIn("niveau_id", $data['niveaux'])
-            ->whereIn("type", [$typeScolarite, ScolariteType::LICENCE->value])
-            ->get();
-
-
-        if ($scolarites->count() !== count($data['niveaux'])) {
-            return response()->json([
-                "success" => false,
-                "message" => "Certains niveaux sélectionnés n'ont pas encore de scolarité définie."
+        if (!$etudiant || !$anneeUniversitaire) {
+            throw ValidationException::withMessages([
+                'etudiant_ip' => "L'étudiant ou l'année universitaire est introuvable.",
             ]);
         }
 
-        // Scolarite total sans frais annexe
-        $scolarite = $scolarites->sum("montant");
+        // Une seule inscription par étudiant et par année
+        if ($this->etudiantDejaInscriptionDurantAnneeSelectionnee($etudiant->ip, $anneeUniversitaire->id)) {
+            throw ValidationException::withMessages([
+                'etudiant_ip' => "Cet étudiant est déjà inscrit pour l'année sélectionnée.",
+            ]);
+        }
 
-        // Calcul de la réduction : priorité au montant fixe, sinon au taux.
-        // Les deux étant mutuellement exclusifs (validé en amont), un seul est non nul.
+        // Frais annexes de l'année de l'inscription (B3)
+        $fraisAnnexe = FraisConfiguration::where("type", "frais_annexe")
+            ->where("annee_universitaire_id", $anneeUniversitaire->id)
+            ->first();
+
+        if (!$fraisAnnexe) {
+            throw ValidationException::withMessages([
+                'annee_id' => "Aucun frais annexe n'est défini pour l'année {$anneeUniversitaire->libelle}.",
+            ]);
+        }
+
+        $scolariteApresReduction = $this->calculerScolariteApresReduction(
+            $etudiant->statut,
+            $data['niveaux'],
+            $anneeUniversitaire->id,
+            $data
+        );
+
+        $montantTotalScolarite = $fraisAnnexe->montant + $scolariteApresReduction;
+
+        return DB::transaction(function () use ($data, $fraisAnnexe, $scolariteApresReduction, $montantTotalScolarite, $etudiant, $anneeUniversitaire) {
+            $inscription = $this->inscriptionRepository->create($data, $fraisAnnexe, $scolariteApresReduction, $montantTotalScolarite, $etudiant, $anneeUniversitaire);
+
+            $inscription->niveaux()->attach($data['niveaux']);
+
+            return $inscription;
+        });
+    }
+
+    /**
+     * Modifie une inscription (transaction). Les tarifs utilisés sont ceux de l'année
+     * de l'inscription ; les frais annexes historisés dans l'inscription sont conservés.
+     * La modification reste permise même si le total devient inférieur au déjà payé
+     * (décision du propriétaire).
+     *
+     * @throws ValidationException pour toute erreur métier (tarifs manquants, réduction invalide)
+     */
+    public function update(Inscription $inscription, array $data): Inscription
+    {
+        $scolariteApresReduction = $this->calculerScolariteApresReduction(
+            $inscription->etudiant->statut,
+            $data['niveaux'],
+            $inscription->annee_universitaire_id,
+            $data
+        );
+
+        $montantTotalScolarite = $inscription->frais_annexe + $scolariteApresReduction;
+
+        return DB::transaction(function () use ($inscription, $data, $scolariteApresReduction, $montantTotalScolarite) {
+            $this->inscriptionRepository->update($inscription, $data, $scolariteApresReduction, $montantTotalScolarite);
+
+            $inscription->niveaux()->sync($data['niveaux']);
+
+            return $inscription;
+        });
+    }
+
+    /**
+     * Somme des scolarités des niveaux choisis (année donnée), moins la réduction.
+     * Réduction : montant fixe prioritaire (≤ scolarité), sinon taux 0–100 % arrondi.
+     *
+     * @throws ValidationException
+     */
+    private function calculerScolariteApresReduction(mixed $statutEtudiant, array $niveaux, int $anneeId, array $data): int
+    {
+        // Type de scolarité selon le statut de l'étudiant
+        $typeScolarite = $statutEtudiant == StatutEtudiant::NAFF->value ? ScolariteType::NAFF->value : ScolariteType::AFFECTE->value;
+
+        // Scolarités des niveaux choisis, pour l'année de l'inscription (B3)
+        $scolarites = Scolarite::whereIn("niveau_id", $niveaux)
+            ->where("annee_universitaire_id", $anneeId)
+            ->whereIn("type", [$typeScolarite, ScolariteType::LICENCE->value])
+            ->get();
+
+        if ($scolarites->count() !== count($niveaux)) {
+            throw ValidationException::withMessages([
+                'niveaux' => "Certains niveaux sélectionnés n'ont pas de scolarité définie pour cette année.",
+            ]);
+        }
+
+        $scolarite = (int) $scolarites->sum("montant");
+
         $tauxReduction    = $data['taux_reduction'] ?? null;
         $montantReduction = $data['montant_reduction'] ?? null;
 
         if ($montantReduction !== null && $montantReduction > 0) {
-            // Réduction saisie en montant fixe
             if ($montantReduction > $scolarite) {
-                return response()->json([
-                    "success" => false,
-                    "message" => "Le montant de réduction ({$montantReduction}) ne peut pas dépasser la scolarité de référence ({$scolarite})."
+                throw ValidationException::withMessages([
+                    'montant_reduction' => "Le montant de réduction ({$montantReduction}) ne peut pas dépasser la scolarité de référence ({$scolarite}).",
                 ]);
             }
             $reductionCalculee = (int) $montantReduction;
         } elseif ($tauxReduction !== null && $tauxReduction > 0) {
-            // Réduction saisie en pourcentage
             $reductionCalculee = (int) round(($scolarite * $tauxReduction) / 100);
         } else {
-            // Aucune réduction
             $reductionCalculee = 0;
         }
 
-        $scolariteApresReduction = $scolarite - $reductionCalculee;
-
-        // Calucle du montant total avec les frais annexe
-        $montantTotalScolarite = $inscription->frais_annexe + $scolariteApresReduction;
-
-        // Modification de l'inscription
-        $inscriptionModifiee = $this->inscriptionRepository->update($inscription, $data, $scolariteApresReduction, $montantTotalScolarite);
-
-        // Vider le cache de statistique
-        Cache::forget('dashboard:stats');
-
-        if ($inscriptionModifiee) {
-            return $inscription->niveaux()->sync($data['niveaux']);
-        }
+        return $scolarite - $reductionCalculee;
     }
 
     public function delete(Inscription $inscription)
@@ -213,7 +188,6 @@ class InscriptionService
         $inscriptionSupprimee = $this->inscriptionRepository->delete($inscription);
 
         // Vider le cache de statistique
-        Cache::forget('dashboard:stats');
 
         return $inscriptionSupprimee;
     }

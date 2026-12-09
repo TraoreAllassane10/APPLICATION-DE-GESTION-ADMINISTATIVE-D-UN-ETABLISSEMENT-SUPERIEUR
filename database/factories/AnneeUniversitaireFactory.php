@@ -25,16 +25,4 @@ class AnneeUniversitaireFactory extends Factory
             "date_fin" => $date_fin->format("Y-m-d"),
         ];
     }
-
-    public function active(): static
-    {
-        return $this->state(fn() => [
-            "estActive" => 1
-        ]);
-    }
-
-    public function inactive(): static
-    {
-        return $this->state(fn() => ["estActive" => 0]);
-    }
 }

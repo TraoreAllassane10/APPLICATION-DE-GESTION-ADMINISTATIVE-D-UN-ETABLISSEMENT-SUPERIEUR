@@ -43,7 +43,8 @@ class UserController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => $validated['password'],
-            "annee_active" => AnneeUniversitaire::latest()->first()->id
+            // Année la plus récente ; null si aucune année (le middleware annee.requise prendra le relais)
+            "annee_active" => AnneeUniversitaire::orderByDesc('date_fin')->value('id')
         ]);
 
         if ($user) {

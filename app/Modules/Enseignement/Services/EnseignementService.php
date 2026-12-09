@@ -4,7 +4,6 @@ namespace App\Modules\Enseignement\Services;
 
 use App\Models\Enseignement;
 use App\Modules\AnneeAcademique\Services\AnneeAcademiqueService;
-use Illuminate\Support\Facades\Cache;
 
 
 class EnseignementService
@@ -13,11 +12,16 @@ class EnseignementService
         protected AnneeAcademiqueService $anneeAcademiqueService
     ) {}
 
+    // Enseignements de l'année de travail de l'utilisateur (sans cache : cours, classes et professeur toujours à jour)
     public function getEnseignements()
     {
-        return Cache::remember('enseignement:all', 3600, function () {
-            return Enseignement::latest()->get();
-        });
+        $anneeActive = $this->anneeAcademiqueService->getAnneeActive();
+
+        if (!$anneeActive) {
+            return collect();
+        }
+
+        return Enseignement::where('annee_universitaire_id', $anneeActive->id)->latest()->get();
     }
 
     public function getEnseignementPaginate(string $professeurQuery, string $coursQuery, string $niveauQuery)
@@ -67,8 +71,6 @@ class EnseignementService
             "annee_universitaire_id" => $anneeActive->id
         ]);
 
-        Cache::forget('enseignement:all');
-     
 
         return $enseignement;
     }
@@ -90,7 +92,6 @@ class EnseignementService
 
         $enseignementModifie = $enseignement->niveaux()->sync($syncData);
 
-        Cache::forget('enseignement:all');
 
         return $enseignementModifie;
     }
@@ -100,7 +101,6 @@ class EnseignementService
         $enseignement = Enseignement::findOrFail($id);
         $enseignementSupprime = $enseignement->delete();
 
-        Cache::forget('enseignement:all');
 
         return $enseignementSupprime;
     }
@@ -113,7 +113,6 @@ class EnseignementService
             "coefficient" => $data['coefficient']
         ]);
 
-        Cache::forget('enseignement:all');
 
         return $coefficientModifie;
     }

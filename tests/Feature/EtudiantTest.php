@@ -2,6 +2,7 @@
 
 use App\Enums\RoleUser;
 use App\Enums\StatutEtudiant;
+use App\Models\AnneeUniversitaire;
 use App\Models\Etudiant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,6 +15,11 @@ beforeEach(function () {
     foreach (RoleUser::cases() as $role) {
         Role::firstOrCreate(['name' => $role->value]);
     }
+
+    // Une année de travail est requise (middleware annee.requise) ;
+    // l'observer d'audit exige un utilisateur connecté pour créer l'année
+    $this->actingAs(utilisateurEtudiantAvecRole());
+    AnneeUniversitaire::factory()->create();
 });
 
 // Crée un utilisateur avec le rôle donné (Administrateur par défaut)
@@ -138,5 +144,8 @@ test("Un utilisateur sans rôle autorisé ne peut ni consulter, ni créer, ni mo
 ]);
 
 test("Un visiteur non connecté est redirigé vers la connexion", function () {
+    // Le beforeEach connecte un utilisateur pour créer l'année : on repart en invité
+    $this->app['auth']->forgetGuards();
+
     $this->get('/etudiants')->assertRedirect('/login');
 });

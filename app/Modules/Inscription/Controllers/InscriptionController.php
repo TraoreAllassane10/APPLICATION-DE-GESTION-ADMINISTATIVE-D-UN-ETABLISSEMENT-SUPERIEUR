@@ -15,6 +15,7 @@ use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 
@@ -75,10 +76,18 @@ class InscriptionController extends Controller
             $data = $request->validated();
 
             // Creation d'une inscription
-            return $this->inscriptionService->create($data);
+            $inscription = $this->inscriptionService->create($data);
+
+            return response()->json([
+                "success" => true,
+                "message" => "{$inscription->etudiant->nom} {$inscription->etudiant->prenom} inscrit avec succès"
+            ]);
+        } catch (ValidationException $e) {
+            // Erreurs métier : 422 avec { message, errors } (lu par useInscription)
+            throw $e;
         } catch (Exception $e) {
             Log::error('Erreur lors de la creation d\'une inscription', ["erreur" => $e->getMessage()]);
-            return response()->json(["success" => false, "message" => "Erreur lors de la creation d\'une inscription"]);
+            return response()->json(["success" => false, "message" => "Erreur lors de la création de l'inscription"], 500);
         }
     }
 
@@ -116,12 +125,14 @@ class InscriptionController extends Controller
 
             return response()->json([
                 "success" => true,
-                "message" => "Une inscription a été mis à jour"
+                "message" => "L'inscription a été mise à jour"
             ]);
-            
+        } catch (ValidationException $e) {
+            // Erreurs métier : 422 avec { message, errors } (lu par useInscription)
+            throw $e;
         } catch (Exception $e) {
             Log::error('Erreur lors de la modification d\'une inscription', ["erreur" => $e->getMessage()]);
-            return response()->json(["success" => false, "message" => "Erreur lors de la modification d\'une inscription"]);
+            return response()->json(["success" => false, "message" => "Erreur lors de la modification de l'inscription"], 500);
         }
     }
 

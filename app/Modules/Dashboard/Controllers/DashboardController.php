@@ -11,7 +11,6 @@ use App\Models\Paiement;
 use App\Models\Professeur;
 use App\Modules\AnneeAcademique\Services\AnneeAcademiqueService;
 use App\Modules\Evaluation\Services\EvaluationService;
-use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
@@ -24,24 +23,21 @@ class DashboardController extends Controller
     {
         $anneeActive = $this->anneeAcademiqueService->getAnneeActive();
 
+        // Garanti par le middleware annee.requise ; garde-fou si la route est utilisée sans lui
         if (!$anneeActive) {
-            abort(404, "Aucune année academique active");
+            abort(409, "Aucune année académique : contactez l'administrateur.");
         }
 
-        // Statitstiques globals
-        $stats = Cache::remember(
-            'dashboard:stats',
-            600, // 10s
-            function () use ($anneeActive) {
-                return [
-                    "totalEtudiants" => Etudiant::count(),
-                    "totalInscriptions" => Inscription::where("annee_universitaire_id", $anneeActive->id)->count(),
-                    "totalEnseignants" => Professeur::count(),
-                    "totalFilieres" => Filiere::count(),
-                    "totalClasses" => Niveau::count(),
-                ];
-            }
-        );
+        // Statistiques globales (simples comptages, sans cache)
+        $stats = [
+            "totalEtudiants" => Etudiant::count(),
+            "totalEnseignants" => Professeur::count(),
+            "totalFilieres" => Filiere::count(),
+            "totalClasses" => Niveau::count(),
+        ];
+
+        // Inscriptions de l'année de travail
+        $totalInscriptions = Inscription::where("annee_universitaire_id", $anneeActive->id)->count();
 
         // Statistiques financiers
         $totalAttendu = Inscription::where("annee_universitaire_id", $anneeActive->id)->sum("montant_total");
@@ -52,12 +48,14 @@ class DashboardController extends Controller
         $tauxRecouvrement = $totalAttendu > 0 ? ceil(($totalPaye / $totalAttendu) * 100) : 0;
 
 
-        // derniers paiements
+        // derniers paiements de l'année de travail (B22)
         $derniers_paiements = Paiement::with([
             "inscription",
             "inscription.etudiant",
             "inscription.niveaux"
-        ])->latest()->limit(5)->get();
+        ])->whereHas("inscription", function ($query) use ($anneeActive) {
+            return $query->where("annee_universitaire_id", $anneeActive->id);
+        })->latest()->limit(5)->get();
 
         // dernieres inscriptions
         $dernieres_inscriptions = Inscription::with([
@@ -99,7 +97,7 @@ class DashboardController extends Controller
             [
                 "stats_globales" => [
                     "totalEtudiants" => $stats['totalEtudiants'],
-                    "totalInscriptions" => $stats['totalInscriptions'],
+                    "totalInscriptions" => $totalInscriptions,
                     "totalEnseignants" => $stats['totalEnseignants'],
                     "totalFilieres" => $stats['totalFilieres'],
                     "totalClasses" => $stats['totalClasses'],

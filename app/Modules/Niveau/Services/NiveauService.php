@@ -6,7 +6,6 @@ use App\Models\Niveau;
 use App\Modules\AnneeAcademique\Services\AnneeAcademiqueService;
 use App\Modules\Niveau\Repositories\NiveauRepository;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Support\Facades\Cache;
 
 class NiveauService
 {
@@ -16,17 +15,11 @@ class NiveauService
         protected AnneeAcademiqueService $anneeAcademiqueService
     ) {}
 
+    // Pas de cache : la liste porte des agrégats de l'année de travail (inscrits, montants attendus et payés)
+    // qui doivent être exacts après chaque inscription ou paiement.
     public function getAllNiveaux()
     {
-        $niveaux = Cache::remember(
-            "niveau:all",
-            3600,
-            function () {
-                return $this->niveauRepository->all();
-            }
-        );
-
-        return $niveaux;
+        return $this->niveauRepository->all();
     }
 
     public function getNiveau(string $niveauId)
@@ -38,8 +31,6 @@ class NiveauService
     {
         $niveau = $this->niveauRepository->create($data);
 
-        Cache::forget('niveau:all');
-        Cache::forget('dashboard:stats');
 
         return $niveau;
     }
@@ -48,8 +39,6 @@ class NiveauService
     {
         $niveauModifie = $this->niveauRepository->update($niveau, $data);
 
-        Cache::forget('niveau:all');
-        Cache::forget('dashboard:stats');
 
         return $niveauModifie;
     }
@@ -58,8 +47,6 @@ class NiveauService
     {
         $niveauSupprime = $this->niveauRepository->delete($niveau);
 
-        Cache::forget('niveau:all');
-        Cache::forget('dashboard:stats');
 
         return $niveauSupprime;
     }

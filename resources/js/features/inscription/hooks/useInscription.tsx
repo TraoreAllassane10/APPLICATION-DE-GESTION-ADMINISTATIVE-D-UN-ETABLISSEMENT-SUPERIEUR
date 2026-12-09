@@ -84,7 +84,10 @@ export default function useInscription() {
     };
 
     // Modification d'une inscription
-    const updateInscription = async (inscriptionId: number, data: UpdateInscriptionData) => {
+    const updateInscription = async (
+        inscriptionId: number,
+        data: UpdateInscriptionData,
+    ) => {
         try {
             setIsLoading(true);
 
@@ -101,7 +104,11 @@ export default function useInscription() {
                 router.visit('/inscriptions');
             }
         } catch (error) {
-            toast.error('Erreur survenue au niveau du serveur');
+            // 422 : erreur métier (tarifs manquants, réduction invalide…) ; sinon erreur serveur
+            const message = axios.isAxiosError(error)
+                ? error.response?.data?.message
+                : undefined;
+            toast.error(message ?? 'Erreur survenue au niveau du serveur');
             console.log(error);
         } finally {
             setIsLoading(false);

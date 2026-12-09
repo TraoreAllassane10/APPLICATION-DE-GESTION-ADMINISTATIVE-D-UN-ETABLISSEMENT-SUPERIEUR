@@ -1,120 +1,152 @@
-import { fmt } from '@/utils/util';
-import { CheckCircle2 } from 'lucide-react';
-import { useState } from 'react';
-import { Button } from '../../../components/ui/button';
+import PaiementController from '@/actions/App/Modules/Paiement/Controllers/PaiementController';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
-} from '../../../components/ui/dialog';
-import { Input } from '../../../components/ui/input';
-import { Label } from '../../../components/ui/label';
-import usePaiement from '@/hooks/usePaiement';
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { fmt } from '@/utils/util';
+import { Form } from '@inertiajs/react';
+import dayjs from 'dayjs';
+import { CheckCircle2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 export default function ModalPaiement({
     open,
     onClose,
     resteAPayer,
-    inscriptionId
+    inscriptionId,
 }: {
     open: boolean;
     onClose: () => void;
     resteAPayer: number;
     inscriptionId: number;
 }) {
-    const [montant, setMontant] = useState('');
-    const [date_paiement, setDatePaiement] = useState('');
-    const [methode_paiement, setMethodePaiement] = useState('');
-    const [reference, setReference] = useState('');
-
-    const desactiveButtonSumbit =
-        !montant ||
-        Number(montant) <= 0 ||
-        !date_paiement ||
-        !methode_paiement ||
-        !reference ||
-        resteAPayer <= 0 ||
-        Number(montant) > resteAPayer;
-
-    const {createPaiement, loading} = usePaiement();
-
-    const handlePayment = async () => {
-       await createPaiement(inscriptionId, {date_paiement, methode_paiement, reference, montant: Number(montant)});
-
-        onClose();
-    };
-
     return (
         <Dialog open={open} onOpenChange={onClose}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>Enregistrer un paiement</DialogTitle>
+                    <DialogDescription>
+                        Le paiement sera enregistré à votre nom.
+                    </DialogDescription>
                 </DialogHeader>
 
-                <div className="space-y-4 py-2">
-                    <div className="flex justify-between rounded-lg bg-muted/50 p-3 text-sm">
-                        <span className="text-muted-foreground">
-                            Reste à payer
-                        </span>
-                        <span className="font-bold text-rose-600">
-                            {fmt(resteAPayer)}
-                        </span>
-                    </div>
-                    
-                    <div className="space-y-2">
-                        <Label>Date du paiement</Label>
-                        <Input
-                            type="date"
-                            value={date_paiement}
-                            onChange={(e) => setDatePaiement(e.target.value)}
-                        />
-                    </div>
+                <Form
+                    {...PaiementController.store.form(inscriptionId)}
+                    options={{ preserveScroll: true, preserveState: true }}
+                    resetOnSuccess
+                    onSuccess={() => {
+                        onClose();
+                        toast.success('Paiement enregistré avec succès');
+                    }}
+                    className="space-y-4"
+                >
+                    {({ errors, processing }) => (
+                        <>
+                            <div className="flex justify-between rounded-lg bg-muted/50 p-3 text-sm">
+                                <span className="text-muted-foreground">
+                                    Reste à payer
+                                </span>
+                                <span className="font-bold text-rose-600">
+                                    {fmt(resteAPayer)}
+                                </span>
+                            </div>
 
-                    <div className="space-y-2">
-                        <Label>Reference du paiement</Label>
-                        <Input
-                            type="text"
-                            placeholder="Ex : REF-2254582154"
-                            value={reference}
-                            onChange={(e) => setReference(e.target.value)}
-                        />
-                    </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="date_paiement">
+                                    Date du paiement
+                                </Label>
+                                <Input
+                                    id="date_paiement"
+                                    name="date_paiement"
+                                    type="date"
+                                    defaultValue={dayjs().format('YYYY-MM-DD')}
+                                    required
+                                    aria-invalid={!!errors.date_paiement}
+                                />
+                                <InputError message={errors.date_paiement} />
+                            </div>
 
-                    <div className="space-y-2">
-                        <Label>Methode de paiement</Label>
-                        <Input
-                            type="text"
-                            placeholder="Ex : Wave"
-                            value={methode_paiement}
-                            onChange={(e) => setMethodePaiement(e.target.value)}
-                        />
-                    </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="reference">
+                                    Référence du paiement
+                                </Label>
+                                <Input
+                                    id="reference"
+                                    name="reference"
+                                    type="text"
+                                    placeholder="Ex : REF-2254582154"
+                                    maxLength={100}
+                                    required
+                                    aria-invalid={!!errors.reference}
+                                />
+                                <InputError message={errors.reference} />
+                            </div>
 
-                    <div className="space-y-2">
-                        <Label>Montant (FCFA)</Label>
-                        <Input
-                            type="number"
-                            placeholder="Ex : 50 000"
-                            value={montant}
-                            onChange={(e) => setMontant(e.target.value)}
-                        />
-                    </div>
-                </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="methode_paiement">
+                                    Méthode de paiement
+                                </Label>
+                                <Input
+                                    id="methode_paiement"
+                                    name="methode_paiement"
+                                    type="text"
+                                    placeholder="Ex : Wave"
+                                    maxLength={50}
+                                    required
+                                    aria-invalid={!!errors.methode_paiement}
+                                />
+                                <InputError message={errors.methode_paiement} />
+                            </div>
 
-                <DialogFooter>
-                    <Button variant="outline" onClick={onClose}>
-                        Annuler
-                    </Button>
-                    <Button
-                        onClick={handlePayment}
-                        disabled={desactiveButtonSumbit || loading}
-                        className="gap-2"
-                    >
-                        <CheckCircle2 className="h-4 w-4" /> Confirmer
-                    </Button>
-                </DialogFooter>
+                            <div className="grid gap-2">
+                                <Label htmlFor="montant">Montant (FCFA)</Label>
+                                <Input
+                                    id="montant"
+                                    name="montant"
+                                    type="number"
+                                    inputMode="numeric"
+                                    min={1}
+                                    step={1}
+                                    placeholder="Ex : 50 000"
+                                    required
+                                    aria-invalid={!!errors.montant}
+                                />
+                                <InputError message={errors.montant} />
+                            </div>
+
+                            <DialogFooter>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={onClose}
+                                >
+                                    Annuler
+                                </Button>
+                                <Button
+                                    type="submit"
+                                    disabled={processing || resteAPayer <= 0}
+                                    className="gap-2"
+                                >
+                                    {processing ? (
+                                        <Spinner />
+                                    ) : (
+                                        <CheckCircle2 className="h-4 w-4" />
+                                    )}
+                                    Confirmer
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </Form>
             </DialogContent>
         </Dialog>
     );
