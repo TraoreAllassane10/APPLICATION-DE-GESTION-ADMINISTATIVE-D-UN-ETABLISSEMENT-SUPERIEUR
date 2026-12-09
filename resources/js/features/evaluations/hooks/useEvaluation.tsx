@@ -66,8 +66,10 @@ export default function useEvaluation() {
                     }
                 })
                 .catch((error) => {
+                    // 422 : message métier du serveur (ex. barème incompatible avec les notes saisies)
                     toast.error(
-                        "Erreur survenue lors de la modification de l'evaluation",
+                        error.response?.data?.message ??
+                            "Erreur survenue lors de la modification de l'evaluation",
                     );
                     console.log(error);
                 });
