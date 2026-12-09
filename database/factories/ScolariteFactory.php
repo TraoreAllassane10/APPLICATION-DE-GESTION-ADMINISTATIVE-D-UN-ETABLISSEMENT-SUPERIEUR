@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Enums\ScolariteType;
+use App\Modules\Scolarite\Enums\ScolariteType;
 use App\Models\AnneeUniversitaire;
 use App\Models\Niveau;
 use Illuminate\Database\Eloquent\Factories\Factory;

@@ -27,7 +27,7 @@ class CreateEvaluationRequest extends FormRequest
             'type' => ['required', 'string', 'max:255'],
             'titre' => ['required', 'string', 'max:255'],
             'date' => ['required', ],
-            'note_maximale' => ['required', 'integer', 'min:1'],
+            'note_maximale' => ['required', 'integer', 'in:10,20'],
             'coefficient' => ['required', 'integer', 'min:1'],
         ];
     }
@@ -54,7 +54,7 @@ class CreateEvaluationRequest extends FormRequest
             'date.date' => "La date de l'évaluation doit être une date valide.",
             'note_maximale.required' => 'La note maximale est obligatoire.',
             'note_maximale.integer' => 'La note maximale doit être un entier.',
-            'note_maximale.min' => 'La note maximale doit être au moins égale à 1.',
+            'note_maximale.in' => 'La note maximale doit être 10 ou 20.',
             'coefficient.required' => 'Le coefficient est obligatoire.',
             'coefficient.integer' => 'Le coefficient doit être un entier.',
             'coefficient.min' => 'Le coefficient doit être au moins égal à 1.',

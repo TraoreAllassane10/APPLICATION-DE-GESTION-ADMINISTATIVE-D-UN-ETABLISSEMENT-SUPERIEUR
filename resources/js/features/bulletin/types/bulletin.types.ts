@@ -63,5 +63,4 @@ export interface AnneeUniversitaire {
     libelle: string;
     date_debut: string;
     date_fin: string;
-    estActive: boolean;
 }

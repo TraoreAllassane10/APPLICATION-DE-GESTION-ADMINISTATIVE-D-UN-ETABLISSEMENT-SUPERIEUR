@@ -8,18 +8,19 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { EtudiantFormData } from '@/types';
+
 import { Plus, Trash, X } from 'lucide-react';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import Field from '../Field';
 import { Separator } from '@/components/ui/separator';
+import { EtudiantFormData } from '@/features/etudiant/types/etudiant.types';
 
 export function Step3({
     data,
     setData,
 }: {
-    data: EtudiantFormData;
+    data: any;
     setData: (d: EtudiantFormData) => void;
 }) {
     const [openForm, setOpenForm] = useState(false);

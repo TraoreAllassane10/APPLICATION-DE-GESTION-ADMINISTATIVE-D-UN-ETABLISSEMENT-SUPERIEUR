@@ -36,13 +36,14 @@ class CreateAnneeScolaireRequest extends FormRequest
         ];
     }
 
-    public function messages() {
+    public function messages()
+    {
         return [
             "libelle.required" => "le libellé est requis",
             "date_debut.required" => "la date de debut est requis",
-             "date_fin.required" => "la date de debut est requis",
-               "before.required" => "la date de debut doit précédé la date de fin",
-             "after.required" => "la date de debut doit suivre la date de debut",
+            "date_fin.required" => "la date de debut est requis",
+            "date_debut.before" => "la date de debut doit précédé la date de fin",
+            "date_fin.after" => "la date de debut doit suivre la date de debut",
         ];
     }
 }

@@ -4,7 +4,6 @@ namespace App\Modules\Filiere\Services;
 
 use App\Models\Filiere;
 use App\Modules\Filiere\Repositories\FiliereRepository;
-use Illuminate\Support\Facades\Cache;
 
 class FiliereService
 {
@@ -14,23 +13,15 @@ class FiliereService
 
     public function getAllFilieres()
     {
-        return Cache::remember(
-            'filiere::all',
-            3600,
-            function () {
-                return $this->filiereRepository->all();
-            }
-        );
+        return $this->filiereRepository->all();
     }
 
     public function createFiliere(array $data)
     {
         $filiere = $this->filiereRepository->create($data);
 
-        Cache::forget('filiere::all');
 
         // Vider le cache de statistique
-        Cache::forget('dashboard:stats');
 
         return $filiere;
     }
@@ -39,7 +30,6 @@ class FiliereService
     {
         $filiereModifiee = $this->filiereRepository->update($filiere, $data);
 
-        Cache::forget('filiere::all');
 
         return $filiereModifiee;
     }
@@ -48,10 +38,8 @@ class FiliereService
     {
         $filiereSupprimee = $this->filiereRepository->delete($filiere);
 
-        Cache::forget('filiere::all');
 
         // Vider le cache de statistique
-        Cache::forget('dashboard:stats');
 
         return $filiereSupprimee;
     }

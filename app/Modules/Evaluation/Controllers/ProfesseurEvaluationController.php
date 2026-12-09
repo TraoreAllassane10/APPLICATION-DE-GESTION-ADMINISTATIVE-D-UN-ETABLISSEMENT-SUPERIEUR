@@ -18,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
 
@@ -127,6 +128,9 @@ class ProfesseurEvaluationController extends Controller
                 "success" => true,
                 "message" => "Evaluation modifiée avec succès"
             ]);
+        } catch (ValidationException $e) {
+            // Erreur métier (ex. barème) : renvoyée en 422 pour être affichée à l'utilisateur
+            throw $e;
         } catch (Exception $e) {
             Log::error("La Modification d'evaluation a echouée !", ["erreur" => $e->getMessage()]);
 

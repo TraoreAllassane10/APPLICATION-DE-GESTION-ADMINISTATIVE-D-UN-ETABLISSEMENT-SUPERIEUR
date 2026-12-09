@@ -1,9 +1,10 @@
-import { Etudiant } from '@/types';
+
 import { Link } from '@inertiajs/react';
 import { Briefcase, Phone, User, Users } from 'lucide-react';
 import InfoRow from '../InfoRow';
 import Section from '../Section';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Etudiant } from '../../types/etudiant.types';
 
 const ResponsableSection = ({ etudiant }: { etudiant: Etudiant }) => {
     return (

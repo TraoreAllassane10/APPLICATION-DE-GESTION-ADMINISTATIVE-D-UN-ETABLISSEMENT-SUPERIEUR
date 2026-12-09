@@ -24,7 +24,12 @@ export default function useNote() {
                 );
             }
         } catch (error) {
-            toast.error('Erreur survenue au niveau du serveur');
+            // 422 (note hors barème, étudiant non inscrit…) ou 403 : afficher le message du serveur
+            if (axios.isAxiosError(error) && error.response?.data?.message) {
+                toast.error(error.response.data.message);
+            } else {
+                toast.error('Erreur survenue au niveau du serveur');
+            }
             console.log(error);
         } finally {
             setLoading(false);

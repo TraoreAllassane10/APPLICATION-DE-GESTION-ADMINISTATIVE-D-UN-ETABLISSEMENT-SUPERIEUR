@@ -2,7 +2,6 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import useAnnee from '@/hooks/useAnnee';
 import usePeriodeAcademique from '@/hooks/usePeriodeAcademique';
 import AppLayout from '@/layouts/app-layout';
 import { BreadcrumbItem, Periode } from '@/types';

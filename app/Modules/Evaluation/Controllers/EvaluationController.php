@@ -12,6 +12,7 @@ use App\Modules\PeriodeAcademique\Services\PeriodeAcademiqueService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class EvaluationController extends Controller
@@ -92,6 +93,9 @@ class EvaluationController extends Controller
                 "success" => true,
                 "message" => "Evaluation modifiée avec succès"
             ]);
+        } catch (ValidationException $e) {
+            // Erreur métier (ex. barème) : renvoyée en 422 pour être affichée à l'utilisateur
+            throw $e;
         } catch (Exception $e) {
             Log::error("La Modification d'evaluation a echouée !", ["erreur" => $e->getMessage()]);
 

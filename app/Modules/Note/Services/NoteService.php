@@ -7,6 +7,7 @@ use App\Modules\Evaluation\Services\EvaluationService;
 use App\Modules\Utilisateur\Services\UserService;
 use App\Notifications\NoteEditedNotification;
 use Exception;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 class NoteService
@@ -24,22 +25,34 @@ class NoteService
             throw new Exception('Evaluation est introuvable !');
         }
 
-        foreach ($data['notes'] as $note) {
+        // Enregistrement des notes et recalcul des moyennes : tout ou rien
+        DB::transaction(function () use ($data, $evaluation) {
+            foreach ($data['notes'] as $note) {
+                $estAbsent = (bool) $note['est_absent'];
+                $saisie = $note['valeur'] ?? null;
 
-            $evaluation->notes()->updateOrCreate(
-                [
-                    "inscription_id" => $note['inscription_id'],
-                ],
-                [
-                    "valeur" => $note['est_absent'] ? null : (float) $note['valeur'] * $evaluation->coefficient,
-                    "est_absent" => $note['est_absent']
-                ]
-            );
-        }
+                // valeur = note × coefficient ; absence ou note non saisie => null (exclue du calcul).
+                // Une note de 0 est une vraie note et est conservée.
+                $valeur = (!$estAbsent && $saisie !== null && $saisie !== '')
+                    ? round((float) $saisie * $evaluation->coefficient, 2)
+                    : null;
 
-        EvaluationNoteUpdated::dispatch($evaluation);
+                $evaluation->notes()->updateOrCreate(
+                    [
+                        "inscription_id" => $note['inscription_id'],
+                    ],
+                    [
+                        "valeur" => $valeur,
+                        "est_absent" => $estAbsent
+                    ]
+                );
+            }
 
-        // Envoie une notification aux inspecteurs pédagogiques
+            // Listener synchrone : le recalcul des moyennes s'exécute dans la transaction
+            EvaluationNoteUpdated::dispatch($evaluation);
+        });
+
+        // Envoie une notification aux inspecteurs pédagogiques (après validation des écritures)
         $inspecteurs = $this->userService->getInspecteursPedagogique();
         Notification::send($inspecteurs, new NoteEditedNotification($evaluation));
 

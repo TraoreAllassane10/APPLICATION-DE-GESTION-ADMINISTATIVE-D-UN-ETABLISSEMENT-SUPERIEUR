@@ -233,6 +233,7 @@ export default function Index() {
                 {/* Section Filtres : Année, Classe, Période, Recherche, Statuts */}
                 <FilterSection
                     annees={annees}
+                    anneeActiveId={anneeActive?.id}
                     selectedAnnee={selectedAnnee}
                     onSelectedAnnee={setSelectedAnnee}
                     niveaux={niveaux}

@@ -4,18 +4,25 @@ namespace App\Modules\Moyenne\Services;
 
 use App\Models\Moyenne;
 use App\Models\Niveau;
+use App\Models\PeriodeAcademique;
 use Exception;
-use Illuminate\Support\Facades\Log;
 
 class MoyenneService
 {
+    public function __construct(protected CalculMoyenneService $calculMoyenneService) {}
+
     public function getMoyennes(int $classeId, int $enseignementId, int $periodeId)
     {
         $data = [];
-        // Récupere l'enseignement sélectionné
-        $niveau = Niveau::with('inscriptions')
+
+        $periode = PeriodeAcademique::findOrFail($periodeId);
+
+        // Récupere la classe et ses inscrits de l'année de la période
+        $niveau = Niveau::with(['inscriptions' => function ($q) use ($periode) {
+            $q->where('annee_universitaire_id', $periode->annee_universitaire_id);
+        }])
             ->where('id', $classeId)
-            ->first();
+            ->firstOrFail();
 
         // Récupere l'enseignement sélectionné
         $enseignement = $niveau->enseignements()
@@ -29,22 +36,29 @@ class MoyenneService
             throw new Exception('Aucun cours associé a cette classe !');
         }
 
-        // Calcule la moyenne de chaque etudiant
-        foreach ($niveau->inscriptions as $inscrit) {
-            $evaluations = [];
-            $totalNote = 0;
-            $diviseur = 0;
+        // Moyennes enregistrées, indexées par inscription
+        $moyennesEnregistrees = Moyenne::where('enseignement_id', $enseignementId)
+            ->where('periode_academique_id', $periodeId)
+            ->whereIn('inscription_id', $niveau->inscriptions->pluck('id'))
+            ->get()
+            ->keyBy('inscription_id');
 
-            // Parcourir les evaluations de l'enseignement
+        // Calcule la moyenne de chaque etudiant (formule unique : CalculMoyenneService)
+        foreach ($niveau->inscriptions as $inscrit) {
+            $notesEtudiant = collect();
+            $evaluations = [];
+
             foreach ($enseignement->evaluations as $evaluation) {
                 $noteObj = $evaluation->notes->firstWhere('inscription_id', $inscrit->id);
-                $valeurNote = $noteObj?->valeur ?  $noteObj->valeur : null;
 
+                if ($noteObj) {
+                    $notesEtudiant->put($evaluation->id, $noteObj);
+                }
+
+                // Note affichée sur le barème de l'évaluation (0 compris ; absence ou non saisie => null)
                 $note = null;
-                if ($valeurNote) {
-                    if ($evaluation->coefficient > 0) {
-                        $note = $valeurNote / $evaluation->coefficient;
-                    }
+                if ($noteObj && $this->calculMoyenneService->noteCompte($noteObj->valeur, $noteObj->est_absent) && $evaluation->coefficient > 0) {
+                    $note = round((float) $noteObj->valeur / $evaluation->coefficient, 2);
                 }
 
                 $evaluations[] = [
@@ -53,27 +67,14 @@ class MoyenneService
                     "note_maximale" => $evaluation->note_maximale,
                     "coefficient" => $evaluation->coefficient
                 ];
-
-
-                // Calculer le total des notes d'un etudiant (note x coefficient de l'evaluation)
-                // La valeur enregistrée dans la bd est déjà multipliée par le coefficient
-                $totalNote += $valeurNote ?? 0;
-
-                if ($valeurNote) {
-                    // Calculer le diviseur
-                    if ($evaluation->note_maximale === 10) {
-                        $diviseur += ($evaluation->coefficient === 1) ? 0.5 : 0.5 * $evaluation->coefficient;
-                    } else {
-                        $diviseur += $evaluation->coefficient;
-                    }
-                }
             }
 
+            $calcul = $this->calculMoyenneService->calculer(
+                $this->calculMoyenneService->lignes($enseignement->evaluations, $notesEtudiant)
+            );
+
             // Recupere la moyenne de l'etudiant dans la table moyennes
-            $moyenne = Moyenne::where('inscription_id', $inscrit->id)
-                ->where('enseignement_id', $enseignementId)
-                ->where('periode_academique_id', $periodeId)
-                ->first();
+            $moyenne = $moyennesEnregistrees->get($inscrit->id);
 
             $data[] = [
                 "id" => $inscrit->etudiant->ip,
@@ -81,11 +82,11 @@ class MoyenneService
                 "nom" => $inscrit->etudiant->nom,
                 "prenom" => $inscrit->etudiant->prenom,
                 "evaluations" => $evaluations,
-                "total_notes" => $totalNote,
-                "diviseur" => $diviseur,
-                "moyenne_id" => $moyenne->id,
-                "moyenne" => (float) $moyenne->valeur,
-                "appreciation" => $moyenne->appreciation,
+                "total_notes" => $calcul['total'],
+                "diviseur" => $calcul['diviseur'],
+                "moyenne_id" => $moyenne?->id,
+                "moyenne" => $moyenne?->valeur !== null ? (float) $moyenne->valeur : null,
+                "appreciation" => $moyenne?->appreciation,
                 "rang" => null,
             ];
         }
@@ -113,6 +114,11 @@ class MoyenneService
         foreach ($data as $index => &$etudiant) {
             if ($etudiant['moyenne'] === null) {
                 $etudiant['rang'] = 'N/A';
+
+                // Pas de moyenne : pas de rang enregistré
+                if ($etudiant['moyenne_id']) {
+                    Moyenne::where('id', $etudiant['moyenne_id'])->update(['rang' => null]);
+                }
                 continue;
             }
 
@@ -124,13 +130,7 @@ class MoyenneService
             $precedentMoyenne = $etudiant['moyenne'];
 
             // Mise à jour du rang de l'etudiant
-            $moyenne = Moyenne::where('inscription_id', $etudiant['inscription_id'])
-                ->where('enseignement_id', $enseignementId)
-                ->where('periode_academique_id', $periodeId)
-                ->first();
-
-            $moyenne->rang = $etudiant['rang'];
-            $moyenne->save();
+            Moyenne::where('id', $etudiant['moyenne_id'])->update(['rang' => $etudiant['rang']]);
         }
 
         unset($etudiant); //Sécurité pour libérer la référence PHP

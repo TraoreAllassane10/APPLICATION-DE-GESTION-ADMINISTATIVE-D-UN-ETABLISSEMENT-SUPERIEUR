@@ -11,7 +11,9 @@ use App\Modules\Inscription\services\InscriptionService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 
 class PaiementService
@@ -67,44 +69,63 @@ class PaiementService
         return Excel::download(new PaiementExport($anneeActive->id, $periode), 'Recap_des_paiements_' . $periode . '.xlsx');
     }
 
-    public function createPaiement(string $inscriptionId, array $data)
+    /**
+     * Enregistre un paiement sur une inscription.
+     *
+     * Le reste à payer est recalculé sous verrou (lockForUpdate) dans une transaction :
+     * deux encaissements simultanés ne peuvent pas dépasser le montant total.
+     *
+     * @throws ValidationException si l'inscription est soldée ou si le montant dépasse le reste
+     */
+    public function createPaiement(int $inscriptionId, array $data): Paiement
     {
-        // Verifie si l'inscription existe
-        $inscriptionExist = Inscription::where("id", $inscriptionId)->exists();
+        return DB::transaction(function () use ($inscriptionId, $data) {
+            // Verrou sur la ligne de l'inscription jusqu'à la fin de la transaction
+            $inscription = Inscription::whereKey($inscriptionId)->lockForUpdate()->firstOrFail();
 
-        if (!$inscriptionExist) {
-            return response()->json(["success" => false, "message" => "Inscription introuvable"]);
-        }
+            $totalPaye = (int) Paiement::where('inscription_id', $inscription->id)->sum('montant');
+            $reste = (int) $inscription->montant_total - $totalPaye;
 
-        // Recupération de l'inscription
-        $inscription = $this->inscriptionService->find($inscriptionId);
+            if ($reste <= 0) {
+                throw ValidationException::withMessages([
+                    'montant' => "Cette inscription est déjà soldée : aucun paiement supplémentaire n'est possible.",
+                ]);
+            }
 
-        // Calcule le reste à payer
-        $resetPaye = $inscription->montant_total - $inscription->total_paiements;
+            if ((int) $data['montant'] > $reste) {
+                throw ValidationException::withMessages([
+                    'montant' => 'Le montant saisi (' . $this->formatFcfa((int) $data['montant']) . ') dépasse le reste à payer (' . $this->formatFcfa($reste) . ').',
+                ]);
+            }
 
-        if ($resetPaye === 0) {
-            return response()->json(["success" => false, "message" => "Cet etudiant a soldé"]);
-        }
-
-
-        if ($data['montant'] <= $resetPaye) {
-
-            // Effectue le paiement
-            $inscription->paiements()->create([
+            return $inscription->paiements()->create([
                 "reference" => $data['reference'],
                 "date_paiement" => Carbon::parse($data['date_paiement']),
                 "methode_paiement" => Str::upper($data['methode_paiement']),
-                "montant" => $data['montant'],
+                "montant" => (int) $data['montant'],
                 "receveur_id" => Auth::user()->id,
                 "nom_receveur" => Auth::user()->name
             ]);
+        });
+    }
 
-            return response()->json([
-                "success" => true,
-                "message" => "Paiement effectué avec succés !",
+    /**
+     * Supprime un paiement (Administrateur ou Comptable, contrôlé par la route).
+     * L'observer PaiementObserver trace la suppression dans l'historique.
+     */
+    public function deletePaiement(Paiement $paiement): void
+    {
+        DB::transaction(function () use ($paiement) {
+            // Verrou sur l'inscription pour ne pas croiser un encaissement en cours
+            Inscription::whereKey($paiement->inscription_id)->lockForUpdate()->first();
 
-            ]);
-        }
+            $paiement->delete();
+        });
+    }
+
+    private function formatFcfa(int $montant): string
+    {
+        return number_format($montant, 0, ',', ' ') . ' FCFA';
     }
 
     public function getRecuPaiement(Paiement $paiement)

@@ -356,7 +356,7 @@ test('Un utilisateur autorisé peut valider puis publier un bulletin complet', f
 });
 
 test('Un utilisateur non autorisé se voit refuser l\'accès aux routes de génération des bulletins', function () {
-    AnneeUniversitaire::factory()->create(['estActive' => true]);
+    AnneeUniversitaire::factory()->create();
 
     $profUser = User::factory()->create();
     $profUser->assignRole(RoleUser::PROFESSEUR->value);

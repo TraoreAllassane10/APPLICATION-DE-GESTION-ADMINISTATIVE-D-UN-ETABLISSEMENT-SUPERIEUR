@@ -137,7 +137,7 @@ class ProfesseurFactory extends Factory
     public function avecAnneeUniversitaire(?AnneeUniversitaire $annee = null, array $pivotAttributes = []): static
     {
         return $this->afterCreating(function (Professeur $professeur) use ($annee, $pivotAttributes) {
-            $anneeId = $annee?->id ?? AnneeUniversitaire::where('estActive', 1)->value('id') ?? AnneeUniversitaire::first()?->id;
+            $anneeId = $annee?->id ?? AnneeUniversitaire::orderByDesc('date_fin')->value('id');
 
             if (!$anneeId) {
                 return;

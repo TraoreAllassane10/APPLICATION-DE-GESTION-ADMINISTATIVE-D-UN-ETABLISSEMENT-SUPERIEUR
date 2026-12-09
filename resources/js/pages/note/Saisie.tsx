@@ -75,9 +75,12 @@ export default function Saisie() {
                     inscription.etudiant.nom +
                     ' ' +
                     inscription.etudiant.prenom,
+                // Une note de 0 est une vraie note : on ne teste pas la valeur « truthy »
                 note:
-                    noteEtudiant && noteEtudiant.valeur
-                        ? noteEtudiant.valeur / evaluation.coefficient
+                    noteEtudiant &&
+                    !noteEtudiant.est_absent &&
+                    noteEtudiant.valeur !== null
+                        ? Number(noteEtudiant.valeur) / evaluation.coefficient
                         : null,
                 absent: noteEtudiant ? noteEtudiant.est_absent : false,
             });
@@ -130,7 +133,10 @@ export default function Saisie() {
 
                 return {
                     ...student,
-                    note: Math.min(20, Math.max(0, note)),
+                    note: Math.min(
+                        evaluation.note_maximale,
+                        Math.max(0, note),
+                    ),
                 };
             }),
         );

@@ -11,7 +11,7 @@ class AnneeUniversitaire extends Model
     /** @use HasFactory<\Database\Factories\AnneeScolaireFactory> */
     use HasFactory;
 
-    protected $fillable = ["libelle", "date_debut", "date_fin", 'estActive'];
+    protected $fillable = ["libelle", "date_debut", "date_fin"];
 
     protected $casts = [
         "date_debut" => "date:d-m-Y",

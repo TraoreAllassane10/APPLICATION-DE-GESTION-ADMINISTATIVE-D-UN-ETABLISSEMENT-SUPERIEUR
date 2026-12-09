@@ -1,7 +1,8 @@
-import { Etudiant } from '@/types';
+
 import { Hash, Mail, MapPin, Phone, Shield } from 'lucide-react';
 import InfoRow from '../InfoRow';
 import Section from '../Section';
+import { Etudiant } from '../../types/etudiant.types';
 
 const ContactSection = ({ etudiant }: { etudiant: Etudiant }) => {
     return (

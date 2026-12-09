@@ -28,6 +28,8 @@ export interface SharedData {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
+    // Année de travail de l'utilisateur connecté (null si aucune année n'existe)
+    anneeActive: Annee | null;
     sidebarOpen: boolean;
     [key: string]: unknown;
 }
