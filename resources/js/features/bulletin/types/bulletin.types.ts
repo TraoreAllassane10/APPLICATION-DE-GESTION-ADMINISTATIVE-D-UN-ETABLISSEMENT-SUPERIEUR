@@ -20,7 +20,6 @@ export interface LigneEnseignement {
     id: number;
     cours_id: number;
     cours_nom: string;
-    code?: string;
     type_enseignement?: string;
     professeur_nom?: string;
     coefficient: number;

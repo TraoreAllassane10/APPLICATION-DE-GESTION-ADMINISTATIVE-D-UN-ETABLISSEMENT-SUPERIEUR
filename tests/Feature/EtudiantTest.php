@@ -149,3 +149,30 @@ test("Un visiteur non connecté est redirigé vers la connexion", function () {
 
     $this->get('/etudiants')->assertRedirect('/login');
 });
+
+// ─── IP générée (B19) ─────────────────────────────────────────────────────────
+
+test("Sans IP saisie, deux étudiants créés dans la même seconde reçoivent des IP uniques", function () {
+    $this->actingAs(utilisateurEtudiantAvecRole());
+    $this->freezeTime();
+
+    $data = [
+        "civilite" => "M.",
+        "genre" => 'Masculin',
+        "nom" => "Kone",
+        "prenom" => "Awa",
+        "date_naissance" => "04/08/2004",
+        "lieu_naissance" => "Daloa",
+        "nationnalite" => "Ivoirienne",
+        "statut" => StatutEtudiant::AFFECTE->value,
+    ];
+
+    $this->post("/etudiants", $data)->assertOk();
+    $this->post("/etudiants", array_merge($data, ["prenom" => "Ali"]))->assertOk();
+
+    $ips = Etudiant::pluck('ip');
+
+    expect($ips)->toHaveCount(2)
+        ->and($ips->unique())->toHaveCount(2)
+        ->and($ips->every(fn ($ip) => preg_match('/^ETU-' . now()->format('Ymd') . '-[A-Z0-9]{6}$/', $ip) === 1))->toBeTrue();
+});

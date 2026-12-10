@@ -15,8 +15,8 @@ class PaiementObserver
     public function created(Paiement $paiement): void
     {
         ActivityLog::create([
-            "user_id" => Auth::user()->id,
-            "user_name" => Auth::user()->name,
+            "user_id" => Auth::id(),
+            "user_name" => Auth::user()?->name ?? 'Système',
             "action" => TypeAction::CREATION->value,
             "entite_type" => "Paiement",
             "entite_id" => (string) $paiement->id,
@@ -30,8 +30,8 @@ class PaiementObserver
     public function updated(Paiement $paiement): void
     {
         ActivityLog::create([
-            "user_id" => Auth::user()->id,
-            "user_name" => Auth::user()->name,
+            "user_id" => Auth::id(),
+            "user_name" => Auth::user()?->name ?? 'Système',
             "action" => TypeAction::MODIFICATION->value,
             "entite_type" => "Paiement",
             "entite_id" => (string) $paiement->id,
@@ -46,8 +46,8 @@ class PaiementObserver
     public function deleted(Paiement $paiement): void
     {
         ActivityLog::create([
-            "user_id" => Auth::user()->id,
-            "user_name" => Auth::user()->name,
+            "user_id" => Auth::id(),
+            "user_name" => Auth::user()?->name ?? 'Système',
             "action" => TypeAction::SUPPRESSION->value,
             "entite_type" => "Paiement",
             "entite_id" => (string) $paiement->id,

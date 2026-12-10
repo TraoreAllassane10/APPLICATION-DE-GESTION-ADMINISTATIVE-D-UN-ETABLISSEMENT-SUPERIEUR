@@ -4,6 +4,8 @@ namespace App\Modules\Etudiant\Repositories;
 
 use App\Models\Etudiant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use RuntimeException;
 
 class EtudiantRepository
 {
@@ -47,7 +49,7 @@ class EtudiantRepository
     public function create(array $data)
     {
         return Etudiant::create([
-            "ip" => $data['ip'] ?? "ETU". now()->format('d-m-Y-H:i:s'),
+            "ip" => $data['ip'] ?? $this->genererIp(),
             "identifiant_permanent" => $data['ip'] ?? null, 
             "civilite" => $data['civilite'],
             "genre" => $data['genre'],
@@ -124,5 +126,22 @@ class EtudiantRepository
     public function totalEtudiantParStatut(string $statut)
     {
         return Etudiant::where("statut", $statut)->count();
+    }
+
+    /**
+     * IP générée quand aucune n'est saisie : ETU-AAAAMMJJ-XXXXXX (6 caractères aléatoires).
+     * Unicité vérifiée en base (l'IP est la clé primaire, utilisée dans les URL) (B19).
+     */
+    private function genererIp(): string
+    {
+        for ($tentative = 0; $tentative < 10; $tentative++) {
+            $ip = 'ETU-' . now()->format('Ymd') . '-' . Str::upper(Str::random(6));
+
+            if (! Etudiant::whereKey($ip)->exists()) {
+                return $ip;
+            }
+        }
+
+        throw new RuntimeException("Impossible de générer un identifiant (IP) unique pour l'étudiant.");
     }
 }

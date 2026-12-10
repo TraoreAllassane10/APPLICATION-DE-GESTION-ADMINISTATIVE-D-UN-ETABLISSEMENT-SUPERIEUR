@@ -26,6 +26,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('professeurs', function (Blueprint $table) {
+            // Clé étrangère et index unique retirés avant la colonne (B26)
+            $table->dropForeign(['user_id']);
+            $table->dropUnique(['user_id']);
             $table->dropColumn('user_id');
         });
     }

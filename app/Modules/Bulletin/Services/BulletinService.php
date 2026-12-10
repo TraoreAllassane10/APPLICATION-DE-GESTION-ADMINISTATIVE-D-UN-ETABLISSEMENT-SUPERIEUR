@@ -386,7 +386,6 @@ class BulletinService
                     'id' => $ens->id,
                     'cours_id' => $ens->cours_id,
                     'cours_nom' => $ens->cours?->nom,
-                    'code' => $ens->cours?->code,
                     'type_enseignement' => $ens->cours?->type_enseignement,
                     'professeur_nom' => $ens->professeur?->nom_prenom ?? $ens->professeur?->nom,
                     'coefficient' => $coef,

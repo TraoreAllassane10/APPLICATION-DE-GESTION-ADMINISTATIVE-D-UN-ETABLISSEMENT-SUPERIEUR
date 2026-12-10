@@ -1,3 +1,4 @@
+import ProfesseurController from '@/actions/App/Modules/Professeur/Controllers/ProfesseurController';
 import PaginationLinks from '@/components/Pagination';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -27,12 +28,13 @@ interface TableProfesseurProps {
         data: Professeur[];
         meta: Meta;
     };
-    setSelectedId: React.Dispatch<React.SetStateAction<number | null>>;
+    // Ouvre la confirmation de suppression
+    onSupprimer: (professeur: Professeur) => void;
 }
 
 const TableProfesseur = ({
     professeurs,
-    setSelectedId,
+    onSupprimer,
 }: TableProfesseurProps) => {
     return (
         <div>
@@ -53,7 +55,7 @@ const TableProfesseur = ({
                         {professeurs.data.length === 0 ? (
                             <TableRow>
                                 <TableCell
-                                    colSpan={4}
+                                    colSpan={6}
                                     className="h-48 text-center"
                                 >
                                     <div className="flex flex-col items-center gap-2 text-muted-foreground">
@@ -98,10 +100,8 @@ const TableProfesseur = ({
                                         <TableCell>{prof.specialite}</TableCell>
 
                                         <TableCell>
-                                            {
-                                                prof.annee_academiques[0].pivot
-                                                    .grade
-                                            }
+                                            {prof.annee_academiques?.[0]?.pivot
+                                                ?.grade ?? '—'}
                                         </TableCell>
 
                                         {/* Actions */}
@@ -124,7 +124,9 @@ const TableProfesseur = ({
                                                 >
                                                     <DropdownMenuItem asChild>
                                                         <Link
-                                                            href={`/professeur/${prof.id}/show`}
+                                                            href={ProfesseurController.show(
+                                                                prof.id,
+                                                            )}
                                                             className="flex cursor-pointer items-center gap-2"
                                                         >
                                                             <Folder className="h-4 w-4" />
@@ -134,7 +136,9 @@ const TableProfesseur = ({
 
                                                     <DropdownMenuItem asChild>
                                                         <Link
-                                                            href={`/professeur/${prof.id}/edit`}
+                                                            href={ProfesseurController.edit(
+                                                                prof.id,
+                                                            )}
                                                             className="flex cursor-pointer items-center gap-2"
                                                         >
                                                             <Edit className="h-4 w-4" />
@@ -144,9 +148,7 @@ const TableProfesseur = ({
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem
                                                         onClick={() =>
-                                                            setSelectedId(
-                                                                prof.id,
-                                                            )
+                                                            onSupprimer(prof)
                                                         }
                                                         className="cursor-pointer gap-2 text-destructive focus:text-destructive"
                                                     >

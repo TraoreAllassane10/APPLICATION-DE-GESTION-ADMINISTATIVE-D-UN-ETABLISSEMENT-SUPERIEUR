@@ -5,7 +5,7 @@ namespace App\Modules\Moyenne\Services;
 use App\Models\Moyenne;
 use App\Models\Niveau;
 use App\Models\PeriodeAcademique;
-use Exception;
+use Illuminate\Validation\ValidationException;
 
 class MoyenneService
 {
@@ -33,7 +33,9 @@ class MoyenneService
             ->first();
 
         if (!$enseignement) {
-            throw new Exception('Aucun cours associé a cette classe !');
+            throw ValidationException::withMessages([
+                'enseignementId' => "Cet enseignement n'est pas donné dans cette classe.",
+            ]);
         }
 
         // Moyennes enregistrées, indexées par inscription
@@ -93,47 +95,13 @@ class MoyenneService
 
 
         // ==================CALCULE DES RANGS=========================
+        // Lecture seule : rangs calculés en mémoire pour l'affichage (B21).
+        // Ils sont enregistrés en base après chaque recalcul (CalculMoyenneService::enregistrerRangs).
+        $rangs = $this->calculMoyenneService->classer(array_column($data, 'moyenne'));
 
-        // Trier les étudiants par moyenne DESC
-        usort($data, function ($a, $b) {
-            if ($a['moyenne'] === $b['moyenne']) {
-                return 0;
-            }
-
-            if ($a['moyenne'] === null) return 1;
-            if ($b['moyenne'] === null) return -1;
-
-            return ($a['moyenne'] > $b['moyenne']) ? -1 : 1;
-        });
-
-
-        // Calculer le rang (gestion égalités)
-        $rangActuel = 1;
-        $precedentMoyenne = null;
-
-        foreach ($data as $index => &$etudiant) {
-            if ($etudiant['moyenne'] === null) {
-                $etudiant['rang'] = 'N/A';
-
-                // Pas de moyenne : pas de rang enregistré
-                if ($etudiant['moyenne_id']) {
-                    Moyenne::where('id', $etudiant['moyenne_id'])->update(['rang' => null]);
-                }
-                continue;
-            }
-
-            if ($precedentMoyenne !== null && $etudiant['moyenne'] < $precedentMoyenne) {
-                $rangActuel = $index + 1;
-            }
-
-            $etudiant['rang'] = $rangActuel;
-            $precedentMoyenne = $etudiant['moyenne'];
-
-            // Mise à jour du rang de l'etudiant
-            Moyenne::where('id', $etudiant['moyenne_id'])->update(['rang' => $etudiant['rang']]);
+        foreach (array_keys($data) as $index) {
+            $data[$index]['rang'] = $rangs[$index] ?? 'N/A';
         }
-
-        unset($etudiant); //Sécurité pour libérer la référence PHP
 
 
         // Tri final de la liste par Ordre Alphabétique (Nom, puis Prénom)

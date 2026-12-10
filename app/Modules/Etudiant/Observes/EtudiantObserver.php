@@ -15,8 +15,8 @@ class EtudiantObserver
     public function created(Etudiant $etudiant): void
     {
         ActivityLog::create([
-            "user_id" => Auth::user()->id,
-            "user_name" => Auth::user()->name,
+            "user_id" => Auth::id(),
+            "user_name" => Auth::user()?->name ?? 'Système',
             "action" => TypeAction::CREATION->value,
             "entite_type" => "Etudiant",
             "entite_id" => $etudiant->ip,
@@ -30,8 +30,8 @@ class EtudiantObserver
     public function updated(Etudiant $etudiant): void
     {
          ActivityLog::create([
-            "user_id" => Auth::user()->id,
-               "user_name" => Auth::user()->name,
+            "user_id" => Auth::id(),
+               "user_name" => Auth::user()?->name ?? 'Système',
             "action" => TypeAction::MODIFICATION->value,
             "entite_type" => "Etudiant",
             "entite_id" => $etudiant->ip,
@@ -46,8 +46,8 @@ class EtudiantObserver
     public function deleted(Etudiant $etudiant): void
     {
          ActivityLog::create([
-            "user_id" => Auth::user()->id,
-               "user_name" => Auth::user()->name,
+            "user_id" => Auth::id(),
+               "user_name" => Auth::user()?->name ?? 'Système',
             "action" => TypeAction::SUPPRESSION->value,
             "entite_type" => "Etudiant",
             "entite_id" => $etudiant->ip,
