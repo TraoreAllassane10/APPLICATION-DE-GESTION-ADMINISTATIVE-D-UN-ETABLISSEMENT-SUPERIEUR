@@ -27,6 +27,10 @@ export default function Show() {
     const voitFinances = !!auth.user?.roles?.some((role) =>
         ['Administrateur', 'Comptable'].includes(role.name),
     );
+    // Le dossier étudiant est réservé à l'Administrateur et à la Secrétaire
+    const voitDossierEtudiant = !!auth.user?.roles?.some((role) =>
+        ['Administrateur', 'Secrétaire de scolarité'].includes(role.name),
+    );
     const onglets = TABS.filter(
         (tab) => tab.id !== 'financier' || voitFinances,
     );
@@ -68,7 +72,11 @@ export default function Show() {
                         className="focus-visible:outline-none"
                     >
                         {activeTab === 'general' && (
-                            <TabGeneral ins={inscription} />
+                            <TabGeneral
+                                ins={inscription}
+                                voitFinances={voitFinances}
+                                voitDossierEtudiant={voitDossierEtudiant}
+                            />
                         )}
                         {activeTab === 'financier' && voitFinances && (
                             <TabFinancier ins={inscription} />

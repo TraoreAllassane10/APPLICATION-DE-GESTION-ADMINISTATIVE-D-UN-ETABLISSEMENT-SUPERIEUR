@@ -1,17 +1,30 @@
-import { ClipboardList, UserPlus } from 'lucide-react';
+import dayjs from 'dayjs';
+import {
+    Bell,
+    ClipboardList,
+    PencilLine,
+    UserPlus,
+    type LucideIcon,
+} from 'lucide-react';
 import { EtudiantCreeNotification } from '../types/notification.types';
 
-export function formatRelativeDate(iso: string): string {
-    const diff = Date.now() - new Date(iso).getTime();
-    const mins = Math.floor(diff / 60_000);
-    const hours = Math.floor(diff / 3_600_000);
-    const days = Math.floor(diff / 86_400_000);
+// Écart en jours de calendrier (et non en tranches de 24 h)
+const joursEcoules = (iso: string) =>
+    dayjs().startOf('day').diff(dayjs(iso).startOf('day'), 'day');
 
-    if (mins < 1) return "À l'instant";
-    if (mins < 60) return `Il y a ${mins} min`;
-    if (hours < 24) return `Il y a ${hours}h`;
-    if (days === 1) return 'Hier';
-    return `Il y a ${days} jours`;
+export function formatRelativeDate(iso: string): string {
+    const minutes = dayjs().diff(dayjs(iso), 'minute');
+    const heures = dayjs().diff(dayjs(iso), 'hour');
+    const jours = joursEcoules(iso);
+
+    if (minutes < 1) return "À l'instant";
+    if (jours === 0) {
+        if (minutes < 60)
+            return `Il y a ${minutes} minute${minutes > 1 ? 's' : ''}`;
+        return `Il y a ${heures} heure${heures > 1 ? 's' : ''}`;
+    }
+    if (jours === 1) return 'Hier';
+    return `Il y a ${jours} jours`;
 }
 
 export function groupByDay(
@@ -20,15 +33,13 @@ export function groupByDay(
     const groups: Record<string, EtudiantCreeNotification[]> = {};
 
     notifs.forEach((n) => {
-        const diff = Math.floor(
-            (Date.now() - new Date(n.created_at).getTime()) / 86_400_000,
-        );
+        const jours = joursEcoules(n.created_at);
         const label =
-            diff === 0
+            jours <= 0
                 ? "Aujourd'hui"
-                : diff === 1
+                : jours === 1
                   ? 'Hier'
-                  : `Il y a ${diff} jours`;
+                  : `Il y a ${jours} jours`;
         if (!groups[label]) groups[label] = [];
         groups[label].push(n);
     });
@@ -36,27 +47,32 @@ export function groupByDay(
     return Object.entries(groups);
 }
 
-export const typeConfig: Record<
-    string,
-    {
-        icon: React.ComponentType<{ className?: string }>;
-        bg: string;
-        color: string;
-    }
-> = {
+interface TypeNotification {
+    icon: LucideIcon;
+    className: string;
+}
+
+const typeConfig: Record<string, TypeNotification> = {
     'App\\Notifications\\EtudiantCreatedNotification': {
         icon: UserPlus,
-        bg: 'bg-blue-50',
-        color: 'text-blue-600',
+        className:
+            'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300',
     },
     'App\\Notifications\\EvaluationCreatedNotification': {
         icon: ClipboardList,
-        bg: 'bg-purple-50',
-        color: 'text-purple-600',
+        className:
+            'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300',
     },
     'App\\Notifications\\NoteEditedNotification': {
-        icon: ClipboardList,
-        bg: 'bg-purple-50',
-        color: 'text-purple-600',
+        icon: PencilLine,
+        className:
+            'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300',
     },
 };
+
+// Un type inconnu ne doit jamais faire planter la page
+export const getTypeConfig = (type: string): TypeNotification =>
+    typeConfig[type] ?? {
+        icon: Bell,
+        className: 'bg-muted text-muted-foreground',
+    };
