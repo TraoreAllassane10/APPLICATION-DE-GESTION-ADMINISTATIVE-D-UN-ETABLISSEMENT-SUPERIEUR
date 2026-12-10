@@ -3,11 +3,15 @@
 namespace App\Exports;
 
 use App\Models\Paiement;
-use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 
-class PaiementExport implements FromCollection, WithHeadings, WithMapping
+/**
+ * Export Excel de TOUS les paiements de l'année de travail (filtrés par période).
+ * FromQuery : Laravel Excel lit la requête par lots, sans pagination ni limite de lignes.
+ */
+class PaiementExport implements FromQuery, WithHeadings, WithMapping
 {
     protected mixed $anneeActiveId;
     protected string $periode;
@@ -18,11 +22,12 @@ class PaiementExport implements FromCollection, WithHeadings, WithMapping
         $this->periode = $periode;
     }
 
-    public function collection()
+    public function query()
     {
+        // Étudiant chargé d'avance : évite une requête par ligne dans map()
         $query = Paiement::query()->whereHas('inscription', function ($inscription) {
             $inscription->where('annee_universitaire_id', $this->anneeActiveId);
-        })->with('inscription');
+        })->with('inscription.etudiant');
 
         $query->when($this->periode, function ($q) {
             if ($this->periode == 'Hebdomadaire') {
@@ -38,8 +43,7 @@ class PaiementExport implements FromCollection, WithHeadings, WithMapping
 
         return $query
             ->latest()
-            ->paginate(20)
-            ->withQueryString();
+            ->orderByDesc('id');
     }
 
     public function headings(): array

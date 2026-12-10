@@ -192,9 +192,7 @@ Route::middleware(['auth', 'verified', 'annee.requise'])->group(function () {
         // Routes Periode académique
         Route::controller(PeriodeAcdemiqueController::class)->group(function () {
             Route::get("periodes", "index")->name("periodes");
-            Route::get("periodes/create", "create")->name("periodes.create");
             Route::post("periodes", "store")->name("periodes.store");
-            Route::get("periodes/{periode}/show", "show")->name("periodes.show");
             Route::get("periodes/{periode}/edit", "edit")->name("periodes.edit");
             Route::put("periodes/{periode}/update", "update")->name("periodes.update");
             Route::delete("periodes/{periode}/delete", "delete")->name("periodes.delete");

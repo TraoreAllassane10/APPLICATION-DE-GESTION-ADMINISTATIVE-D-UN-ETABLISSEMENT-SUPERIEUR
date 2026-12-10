@@ -99,8 +99,9 @@ class ListeClasseExport implements FromCollection, WithMapping, WithHeadings, Wi
         // Insertion des informations textuelles d'en-tête au-dessus du tableau
         $sheet->setCellValue('A1', "MINISTÈRE DE L'ENSEIGNEMENT SUPÉRIEUR ET DE LA RECHERCHE SCIENTIFIQUE - MESRS");
         $sheet->setCellValue('A2', "INSTITUT NATIONAL D'INTELLIGENCE NUMÉRIQUE ÉCONOMIQUE ET COMMERCIALE - INEC DALOA");
-        $sheet->setCellValue('A3', "ANNÉE ACADÉMIQUE : " . ($annee ? $annee->libelle : '2025-2026'));
-        $sheet->setCellValue('A4', "FILIÈRE : " . ($niveau ? $niveau->libelle : 'TH 2'));
+        // Niveau n'a pas de « libelle » : filière (filieres.nom) et classe (niveaux.nom) (B18)
+        $sheet->setCellValue('A3', "ANNÉE ACADÉMIQUE : " . ($annee?->libelle ?? '—'));
+        $sheet->setCellValue('A4', "FILIÈRE : " . ($niveau?->filiere?->nom ?? '—') . "   CLASSE : " . ($niveau?->nom ?? '—'));
         $sheet->setCellValue('A5', "MATIÈRE : _________________________________");
         $sheet->setCellValue('A6', "ENSEIGNANT : _______________________________ | COEFFICIENT : _______");
         

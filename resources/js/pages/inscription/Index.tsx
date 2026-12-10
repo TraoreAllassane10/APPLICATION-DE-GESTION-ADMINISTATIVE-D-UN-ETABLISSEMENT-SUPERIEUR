@@ -1,39 +1,36 @@
 import ModalConfirmationSuppression from '@/components/modals/ModalConfirmationSuppression';
 import InscriptionFiltres from '@/features/inscription/components/home/InscriptionFiltres';
 import InscriptionHeader from '@/features/inscription/components/home/InscriptionHeader';
-import InscriptionTable from '@/features/inscription/components/home/InscriptionTable';
-import { Inscription } from '@/features/inscription/types/inscription.types';
+import InscriptionTable, {
+    InscriptionsPaginees,
+    resteAPayer,
+} from '@/features/inscription/components/home/InscriptionTable';
 import useInscription from '@/features/inscription/hooks/useInscription';
+import { Inscription } from '@/features/inscription/types/inscription.types';
+import ModalPaiement from '@/features/paiement/components/ModalPaiement';
 import AppLayout from '@/layouts/app-layout';
-import { Annee, Auth, BreadcrumbItem, DataNiveau } from '@/types';
+import { dashboard } from '@/routes';
+import { index as inscriptionsIndex } from '@/routes/inscriptions';
+import { Auth, BreadcrumbItem, DataNiveau } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Tableau de bord', href: '/dashboard' },
-    { title: 'Inscriptions', href: '/inscriptions' },
+    { title: 'Tableau de bord', href: dashboard().url },
+    { title: 'Inscriptions', href: inscriptionsIndex().url },
 ];
 
 interface InscriptionProps {
-    annees: Annee[];
     niveaux: DataNiveau[];
-    inscriptions: {
-        data: Inscription[];
-        links: {
-            active: boolean;
-            label: string;
-            page: number;
-            url: string;
-        }[];
-    };
+    inscriptions: InscriptionsPaginees;
     stats: {
         total_inscription: number;
         total_inscription_annee: number;
     };
     filters: {
-        search: string;
-        statut: string;
-        niveau: string;
+        search?: string;
+        statut?: string;
+        niveau?: string;
     };
     auth: Auth;
     [key: string]: unknown;
@@ -43,32 +40,60 @@ export default function Index() {
     const { niveaux, inscriptions, stats, filters, auth } =
         usePage<InscriptionProps>().props;
 
-    const [selectedId, setSelectedId] = useState<number | null>(null);
+    const roles = auth.user?.roles ?? [];
+    const voitFinances = roles.some(
+        (role) => role.name === 'Administrateur' || role.name === 'Comptable',
+    );
 
-    const isAdmin = auth.user?.roles?.some(
-        (role) => role.name == 'Administrateur',
-    );
-    const isComptable = auth.user?.roles?.some(
-        (role) => role.name == 'Comptable',
-    );
+    const [selectedId, setSelectedId] = useState<number | null>(null);
+    const [inscriptionPaiement, setInscriptionPaiement] =
+        useState<Inscription | null>(null);
 
     const [search, setSearch] = useState(filters.search ?? '');
     const [filtreNiveau, setFiltreNiveau] = useState(filters.niveau ?? 'all');
     const [filtreStatut, setFiltreStatut] = useState(filters.statut ?? 'all');
 
     const hasFilters =
-        search || filtreNiveau !== 'all' || filtreStatut !== 'all';
+        search !== '' || filtreNiveau !== 'all' || filtreStatut !== 'all';
 
-    // Réinitialisation des states de filtrage et recherche
+    const { deleteEtudiant } = useInscription();
+
+    // Envoie la recherche et les filtres au serveur (retour en page 1)
+    const appliquer = (params: {
+        search: string;
+        niveau: string;
+        statut: string;
+    }) => {
+        const query: Record<string, string> = {};
+        if (params.search.trim()) query.search = params.search.trim();
+        if (params.niveau !== 'all') query.niveau = params.niveau;
+        if (params.statut !== 'all') query.statut = params.statut;
+
+        router.get(inscriptionsIndex().url, query, {
+            preserveState: true,
+            replace: true,
+        });
+    };
+
+    const handleSearch = () =>
+        appliquer({ search, niveau: filtreNiveau, statut: filtreStatut });
+
+    const handleNiveau = (niveau: string) => {
+        setFiltreNiveau(niveau);
+        appliquer({ search, niveau, statut: filtreStatut });
+    };
+
+    const handleStatut = (statut: string) => {
+        setFiltreStatut(statut);
+        appliquer({ search, niveau: filtreNiveau, statut });
+    };
+
     const reset = () => {
         setSearch('');
         setFiltreNiveau('all');
         setFiltreStatut('all');
-
-        router.visit('/inscriptions');
+        appliquer({ search: '', niveau: 'all', statut: 'all' });
     };
-
-    const { deleteEtudiant, rechercheEtFiltrage } = useInscription();
 
     const handleDelete = async () => {
         if (selectedId) {
@@ -77,47 +102,38 @@ export default function Index() {
         }
     };
 
-    // Recherche
-    const handleSearch = () => {
-        rechercheEtFiltrage(search, filtreStatut, filtreNiveau);
-    };
-
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Inscriptions" />
 
-            <div className="space-y-6 p-6">
-                {/* Header */}
+            <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8">
                 <InscriptionHeader
                     total_inscription_annee={stats.total_inscription_annee}
                 />
 
-                {/* Filtres */}
                 <InscriptionFiltres
                     search={search}
                     onChangeSearch={setSearch}
                     filtreNiveau={filtreNiveau}
-                    onChangeFiltreNiveau={setFiltreNiveau}
+                    onChangeFiltreNiveau={handleNiveau}
                     filtreStatut={filtreStatut}
-                    onChangeFiltreStatut={setFiltreStatut}
+                    onChangeFiltreStatut={handleStatut}
                     hasFilters={hasFilters}
                     niveaux={niveaux}
                     onSearch={handleSearch}
                     onReset={reset}
-                    total_inscription={inscriptions.data.length}
+                    total_inscription={inscriptions.total}
                 />
 
-                {/* Tableau */}
                 <InscriptionTable
-                    isAdmin={isAdmin}
-                    isComptable={isComptable}
+                    voitFinances={voitFinances}
                     hasFilters={hasFilters}
                     inscriptions={inscriptions}
                     onChangeSelectedId={setSelectedId}
                     onReset={reset}
+                    onPaiement={setInscriptionPaiement}
                 />
 
-                {/* Dialog confirmation suppression */}
                 <ModalConfirmationSuppression
                     title="Supprimer cette inscription ?"
                     content="Cette action est irréversible. La suppression de
@@ -128,6 +144,14 @@ export default function Index() {
                     handleDelete={handleDelete}
                 />
 
+                {inscriptionPaiement && (
+                    <ModalPaiement
+                        open
+                        onClose={() => setInscriptionPaiement(null)}
+                        resteAPayer={resteAPayer(inscriptionPaiement)}
+                        inscriptionId={inscriptionPaiement.id}
+                    />
+                )}
             </div>
         </AppLayout>
     );

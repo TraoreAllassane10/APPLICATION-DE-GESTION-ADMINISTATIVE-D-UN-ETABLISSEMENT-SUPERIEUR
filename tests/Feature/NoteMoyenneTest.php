@@ -316,3 +316,88 @@ test('La commande ne modifie pas les moyennes des bulletins publiés', function 
 
     expect(moyenneDe($this->inscritA)->valeur)->toBeNull();
 });
+
+// ─── Rangs (B21) ──────────────────────────────────────────────────────────────
+
+test('La saisie des notes enregistre les rangs selon la règle de compétition', function () {
+    $inscritC = Inscription::factory()->create(['annee_universitaire_id' => $this->annee->id]);
+    $inscritC->niveaux()->attach($this->niveau->id);
+
+    saisirNotes(creerEvaluation(), [
+        ['inscription_id' => $this->inscritA->id, 'valeur' => 14, 'est_absent' => false],
+        ['inscription_id' => $this->inscritB->id, 'valeur' => 14, 'est_absent' => false],
+        ['inscription_id' => $inscritC->id, 'valeur' => null, 'est_absent' => true],
+    ])->assertOk();
+
+    // Ex æquo au même rang ; un absent sans moyenne n'est pas classé
+    expect(moyenneDe($this->inscritA)->rang)->toBe(1)
+        ->and(moyenneDe($this->inscritB)->rang)->toBe(1)
+        ->and(moyenneDe($inscritC)->rang)->toBeNull();
+
+    saisirNotes(creerEvaluation(['titre' => 'Devoir 2']), [
+        ['inscription_id' => $this->inscritA->id, 'valeur' => 10, 'est_absent' => false],
+        ['inscription_id' => $this->inscritB->id, 'valeur' => 18, 'est_absent' => false],
+    ])->assertOk();
+
+    expect(moyenneDe($this->inscritB)->rang)->toBe(1)
+        ->and(moyenneDe($this->inscritA)->rang)->toBe(2);
+});
+
+test('La lecture des moyennes calcule les rangs sans les écrire en base', function () {
+    foreach ([[$this->inscritA, 12], [$this->inscritB, 15]] as [$inscrit, $valeur]) {
+        Moyenne::create([
+            'inscription_id' => $inscrit->id,
+            'enseignement_id' => $this->enseignement->id,
+            'periode_academique_id' => $this->periode->id,
+            'valeur' => $valeur,
+        ]);
+    }
+
+    $reponse = $this->getJson("/moyennes/search?classeId={$this->niveau->id}&enseignementId={$this->enseignement->id}&periodeId={$this->periode->id}")
+        ->assertOk();
+
+    $lignes = collect($reponse->json('data'))->keyBy('inscription_id');
+
+    expect($lignes[$this->inscritB->id]['rang'])->toBe(1)
+        ->and($lignes[$this->inscritA->id]['rang'])->toBe(2)
+        ->and(moyenneDe($this->inscritA)->rang)->toBeNull()
+        ->and(moyenneDe($this->inscritB)->rang)->toBeNull();
+});
+
+test('Le rang d\'un bulletin publié n\'est pas modifié par une nouvelle saisie', function () {
+    Moyenne::create([
+        'inscription_id' => $this->inscritA->id,
+        'enseignement_id' => $this->enseignement->id,
+        'periode_academique_id' => $this->periode->id,
+        'valeur' => 9,
+        'rang' => 2,
+    ]);
+    Bulletin::create([
+        'inscription_id' => $this->inscritA->id,
+        'periode_academique_id' => $this->periode->id,
+        'statut' => 'PUBLIE',
+    ]);
+
+    saisirNotes(creerEvaluation(), [
+        ['inscription_id' => $this->inscritB->id, 'valeur' => 5, 'est_absent' => false],
+    ])->assertOk();
+
+    expect(moyenneDe($this->inscritA)->rang)->toBe(2)
+        ->and(moyenneDe($this->inscritB)->rang)->toBe(2);
+});
+
+test('Une recherche de moyennes sans paramètre ou avec un enseignement hors classe renvoie 422', function () {
+    $this->getJson("/moyennes/search?classeId={$this->niveau->id}")
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['enseignementId', 'periodeId']);
+
+    $autreEnseignement = Enseignement::factory()->create([
+        'cours_id' => Cours::factory()->create()->id,
+        'professeur_id' => Professeur::factory()->create()->id,
+        'annee_universitaire_id' => $this->annee->id,
+    ]);
+
+    $this->getJson("/moyennes/search?classeId={$this->niveau->id}&enseignementId={$autreEnseignement->id}&periodeId={$this->periode->id}")
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('enseignementId');
+});

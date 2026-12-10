@@ -24,7 +24,7 @@ const DashboardAdmin = ({
     dernieres_inscriptions,
 }: DashboardAdminProps) => {
     return (
-        <div className="space-y-8">
+        <div className="space-y-6">
             {/* ── Financial & Academic Repartition ──────────────────── */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 {/* Recouvrement */}
@@ -36,8 +36,8 @@ const DashboardAdmin = ({
 
                 {/* Repartition par niveau */}
                 <RepartitionNiveauCard
-                    anneeActive={anneeActive}
                     repartitionNiveaux={repartitionNiveaux}
+                    afficherDetails
                 />
             </div>
 

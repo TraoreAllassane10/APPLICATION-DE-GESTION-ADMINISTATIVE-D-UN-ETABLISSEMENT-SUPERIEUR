@@ -6,8 +6,7 @@ use App\Models\Enseignement;
 use App\Models\Professeur;
 use App\Modules\AnneeAcademique\Services\AnneeAcademiqueService;
 use App\Modules\Professeur\Repositories\ProfesseurRepository;
-use Exception;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 
 class ProfesseurService
 {
@@ -43,27 +42,25 @@ class ProfesseurService
         return $this->professeurRepository->professeurNonEnregistreDabord();
     }
 
+    /**
+     * Fiche, compte et disciplines enregistrés dans une seule transaction.
+     * Les erreurs remontent au contrôleur (422 pour une erreur métier) : rien n'est enregistré à moitié.
+     */
     public function createProfesseur(array $data)
     {
-        try {
+        return DB::transaction(function () use ($data) {
             $anneeActive = $this->anneeAcademiqueService->getAnneeActive();
             $professeur = $this->professeurRepository->create($data);
 
-            // Vider le cache de statistique
-
-            if (!empty($data['cours_enseignes'])) {
-                foreach ($data['cours_enseignes'] as $coursId) {
-                    $professeur->enseignements()->create([
-                        "cours_id" => $coursId,
-                        "annee_universitaire_id" => $anneeActive->id
-                    ]);
-                }
+            foreach ($data['cours_enseignes'] ?? [] as $coursId) {
+                $professeur->enseignements()->create([
+                    "cours_id" => $coursId,
+                    "annee_universitaire_id" => $anneeActive->id
+                ]);
             }
 
             return $professeur;
-        } catch (Exception $e) {
-            Log::info("Erreur survenue lors de la creation d'un professeur", ["erreur" => $e->getMessage()]);
-        }
+        });
     }
 
     public function updateProfesseur(Professeur $professeur, array $data)

@@ -31,7 +31,11 @@ class BulletinZipService
         // CORRECTION 1 : Utilisation du OU binaire "|" au lieu de "||"
         if ($zip->open($cheminZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
 
-            $inscriptions = $niveau->inscriptions()->get();
+            // Inscrits de la classe pour l'année de la période uniquement (B14)
+            $inscriptions = $niveau->inscriptions()
+                ->where('annee_universitaire_id', $periode->annee_universitaire_id)
+                ->with('etudiant')
+                ->get();
 
             foreach ($inscriptions as $inscrit) {
                 $cheminRelativePdf = $this->bulletinPdfService->getOrGeneratePdf($inscrit->id, $periode->id);

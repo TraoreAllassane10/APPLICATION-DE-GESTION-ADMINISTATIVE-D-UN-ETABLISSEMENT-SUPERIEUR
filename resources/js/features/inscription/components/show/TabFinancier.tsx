@@ -1,22 +1,4 @@
-import { fmt } from '@/utils/util';
-import { ChevronDown, Download, PlusCircle, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import { Button } from '../../../../components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardHeader,
-    CardTitle,
-} from '../../../../components/ui/card';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '../../../../components/ui/dropdown-menu';
-import { Progress } from '../../../../components/ui/progress';
-import { Separator } from '../../../../components/ui/separator';
+import { Button } from '@/components/ui/button';
 import {
     Table,
     TableBody,
@@ -24,206 +6,246 @@ import {
     TableHead,
     TableHeader,
     TableRow,
-} from '../../../../components/ui/table';
-import ModalPaiement from '../../../paiement/components/ModalPaiement';
+} from '@/components/ui/table';
+import ModalPaiement from '@/features/paiement/components/ModalPaiement';
 import PaiementDeleteDialog, {
     PaiementASupprimer,
-} from '../../../paiement/components/PaiementDeleteDialog';
+} from '@/features/paiement/components/PaiementDeleteDialog';
+import { couleurMethode } from '@/features/paiement/helpers/methodePaiement';
+import { cn } from '@/lib/utils';
+import { recu } from '@/routes/paiements';
+import { formatDate } from '@/utils/date';
+import { fmt } from '@/utils/util';
+import { Download, Plus, Receipt, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { Inscription } from '../../types/inscription.types';
+
 export default function TabFinancier({ ins }: { ins: Inscription }) {
     const [modalOpen, setModalOpen] = useState(false);
     const [paiementASupprimer, setPaiementASupprimer] =
         useState<PaiementASupprimer | null>(null);
 
+    const total = Number(ins.montant_total ?? 0);
+    const paye = Number(ins.total_paiements ?? 0);
+    const reste = Math.max(0, total - paye);
+    const solde = total > 0 && paye >= total;
     const progression =
-        ins.montant_total > 0
-            ? Math.round(
-                  (Number(ins.total_paiements) / ins.montant_total) * 100,
-              )
-            : 0;
-    const reste = ins.montant_total - Number(ins.total_paiements);
+        total > 0 ? Math.min(100, Math.round((paye / total) * 100)) : 0;
+    const nbVersements = ins.paiements?.length ?? 0;
 
     return (
-        <div className="space-y-6">
-            {/* KPI cards */}
-            <div className="grid grid-cols-3 gap-3">
-                {[
-                    {
-                        label: 'Total à payer',
-                        value: fmt(ins.montant_total),
-                        color: 'text-blue-600',
-                        bg: 'bg-blue-50',
-                    },
-                    {
-                        label: 'Montant payé',
-                        value: fmt(Number(ins.total_paiements)),
-                        color: 'text-emerald-600',
-                        bg: 'bg-emerald-50',
-                    },
-                    {
-                        label: 'Reste à payer',
-                        value: fmt(reste),
-                        color: reste > 0 ? 'text-rose-600' : 'text-emerald-600',
-                        bg: reste > 0 ? 'bg-rose-50' : 'bg-emerald-50',
-                    },
-                ].map((item) => (
-                    <div
-                        key={item.label}
-                        className={`rounded-xl p-4 ${item.bg} text-center`}
+        <div className="flex flex-col gap-6">
+            {/* Cartes financières */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <article className="flex flex-col gap-1 rounded-xl border bg-card p-6 shadow-sm">
+                    <span className="text-sm font-medium text-muted-foreground">
+                        Total à payer
+                    </span>
+                    <span className="text-2xl font-bold text-chart-3 tabular-nums dark:text-foreground">
+                        {fmt(total)}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                        Scolarité + frais annexes
+                    </span>
+                </article>
+                <article className="flex flex-col gap-1 rounded-xl border bg-card p-6 shadow-sm">
+                    <span className="text-sm font-medium text-muted-foreground">
+                        Montant payé
+                    </span>
+                    <span className="text-2xl font-bold text-emerald-700 tabular-nums dark:text-emerald-400">
+                        {fmt(paye)}
+                    </span>
+                    <span className="text-xs text-emerald-700 dark:text-emerald-400">
+                        {nbVersements} versement{nbVersements > 1 ? 's' : ''}{' '}
+                        enregistré{nbVersements > 1 ? 's' : ''}
+                    </span>
+                </article>
+                <article className="flex flex-col gap-1 rounded-xl border bg-card p-6 shadow-sm">
+                    <span className="text-sm font-medium text-muted-foreground">
+                        Reste à payer
+                    </span>
+                    <span
+                        className={cn(
+                            'text-2xl font-bold tabular-nums',
+                            solde
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : 'text-destructive',
+                        )}
                     >
-                        <p className="mb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-                            {item.label}
-                        </p>
-                        <p className={`text-lg font-bold ${item.color}`}>
-                            {item.value}
-                        </p>
-                    </div>
-                ))}
+                        {fmt(reste)}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                        {solde ? 'Inscription soldée' : 'Paiement en cours'}
+                    </span>
+                </article>
             </div>
 
-            {/* Barre de progression */}
-            <Card>
-                <CardContent className="space-y-2 p-4">
-                    <div className="flex justify-between text-sm">
-                        <span className="font-medium">
-                            Progression des paiements
-                        </span>
-                        <span
-                            className={`font-bold tabular-nums ${progression >= 100 ? 'text-emerald-600' : 'text-primary'}`}
-                        >
-                            {progression}%
-                        </span>
-                    </div>
-                    <Progress value={progression} className="h-2.5" />
-                </CardContent>
-            </Card>
+            {/* Progression du règlement */}
+            <div className="flex flex-col gap-2 rounded-xl border bg-card p-4 shadow-sm">
+                <div className="flex items-center justify-between">
+                    <span
+                        id="progression-reglement"
+                        className="text-sm font-medium"
+                    >
+                        Progression du règlement
+                    </span>
+                    <span className="text-sm font-semibold text-chart-3 tabular-nums dark:text-foreground">
+                        {progression} %
+                    </span>
+                </div>
+                <div
+                    role="progressbar"
+                    aria-labelledby="progression-reglement"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={progression}
+                    className="h-3 w-full overflow-hidden rounded-full bg-muted"
+                >
+                    <div
+                        className="h-full rounded-full bg-emerald-600 transition-[width]"
+                        style={{ width: `${progression}%` }}
+                    />
+                </div>
+            </div>
 
-            {/* Historique */}
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between pb-3">
-                    <CardTitle className="text-sm font-semibold">
-                        Historique des paiements
-                    </CardTitle>
-
-                    <div className="flex shrink-0 place-items-center gap-2">
-                        {reste <= 0 ? (
-                            <span className="font-bold text-red-500">
-                                {reste === 0 ? 'Soldé' : 'Trop-perçu'}
-                            </span>
-                        ) : (
-                            <Button
-                                size="sm"
-                                className="h-8 gap-1.5"
-                                onClick={() => setModalOpen(true)}
-                            >
-                                <PlusCircle className="h-3.5 w-3.5" /> Ajouter
-                            </Button>
-                        )}
-                        <a
-                            href={`/inscriptions/${ins.id}/recap-paiements`}
-                            target="_blank"
-                        >
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                className="gap-1.5"
-                            >
-                                <Download className="h-3.5 w-3.5" /> Imprimer le
-                                recap
-                            </Button>
-                        </a>
+            {/* Historique des paiements */}
+            <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b px-6 py-4">
+                    <div>
+                        <h2 className="text-lg font-semibold">
+                            Historique des paiements
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                            Versements effectués pour l'inscription{' '}
+                            {ins.annee?.libelle}
+                        </p>
                     </div>
-                </CardHeader>
-                <Separator />
-                {ins.paiements.length === 0 ? (
-                    <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                        Aucun paiement enregistré.
-                    </CardContent>
+                    {!solde && (
+                        <Button onClick={() => setModalOpen(true)}>
+                            <Plus aria-hidden="true" />
+                            Ajouter un paiement
+                        </Button>
+                    )}
+                </div>
+
+                {nbVersements === 0 ? (
+                    <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+                        <Receipt
+                            className="size-8 text-muted-foreground"
+                            aria-hidden="true"
+                        />
+                        <p className="text-sm font-medium">
+                            Aucun paiement enregistré
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                            Les versements apparaîtront ici dès le premier
+                            encaissement.
+                        </p>
+                    </div>
                 ) : (
                     <Table>
                         <TableHeader>
-                            <TableRow className="bg-muted/30 hover:bg-muted/30">
-                                <TableHead>Référence</TableHead>
-                                <TableHead>Date</TableHead>
-                                <TableHead>Mode de paiement</TableHead>
-                                <TableHead className="text-right">
+                            <TableRow className="bg-muted/60 hover:bg-muted/60">
+                                <TableHead className="px-5 py-3">
+                                    Référence
+                                </TableHead>
+                                <TableHead className="px-5 py-3">
+                                    Date
+                                </TableHead>
+                                <TableHead className="px-5 py-3">
+                                    Mode de paiement
+                                </TableHead>
+                                <TableHead className="px-5 py-3 text-right">
                                     Montant
                                 </TableHead>
-                                <TableHead className="text-right">
+                                <TableHead className="px-5 py-3">
                                     Receveur
                                 </TableHead>
-                                <TableHead className="w-[100px]" />
+                                <TableHead className="px-5 py-3 text-right">
+                                    Actions
+                                </TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {ins.paiements.map((p) => (
-                                <TableRow key={p.id} className="group">
-                                    <TableCell className="font-mono text-xs text-muted-foreground">
+                                <TableRow key={p.id}>
+                                    <TableCell className="px-5 py-3 tabular-nums">
                                         {p.reference}
                                     </TableCell>
-                                    <TableCell className="text-md tabular-nums">
-                                        {p.date_paiement}
+                                    <TableCell className="px-5 py-3 text-muted-foreground tabular-nums">
+                                        {p.date_paiement
+                                            ? formatDate(
+                                                  new Date(p.date_paiement),
+                                              )
+                                            : '—'}
                                     </TableCell>
-                                    <TableCell className="text-md">
-                                        {p.methode_paiement}
+                                    <TableCell className="px-5 py-3">
+                                        <span
+                                            className={cn(
+                                                'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+                                                couleurMethode(
+                                                    p.methode_paiement ?? '',
+                                                ),
+                                            )}
+                                        >
+                                            {p.methode_paiement || '—'}
+                                        </span>
                                     </TableCell>
-                                    <TableCell className="text-md text-right font-semibold text-emerald-600 tabular-nums">
-                                        +{fmt(p.montant)}
+                                    <TableCell className="px-5 py-3 text-right font-medium tabular-nums">
+                                        {fmt(p.montant)}
                                     </TableCell>
-                                    <TableCell className="text-md text-right">
-                                        {p.nom_receveur}
+                                    <TableCell className="px-5 py-3">
+                                        {p.nom_receveur || '—'}
                                     </TableCell>
-
-                                    <TableCell>
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    className="h-8 gap-1 opacity-0 transition-opacity group-hover:opacity-100"
-                                                >
-                                                    Actions{' '}
-                                                    <ChevronDown className="h-3 w-3" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent
-                                                align="end"
-                                                className="w-48"
+                                    <TableCell className="px-5 py-3 text-right">
+                                        <div className="inline-flex items-center gap-1">
+                                            <Button
+                                                asChild
+                                                variant="outline"
+                                                size="sm"
+                                                className="h-8 gap-1.5"
                                             >
-                                                <DropdownMenuItem asChild>
-                                                    <a
-                                                        href={`/paiements/${p.id}/recu`}
-                                                        className="flex cursor-pointer items-center gap-2"
-                                                        target="_blank"
-                                                    >
-                                                        <Download className="h-4 w-4" />{' '}
-                                                        Télécharger le reçu
-                                                    </a>
-                                                </DropdownMenuItem>
-                                                <DropdownMenuSeparator />
-                                                <DropdownMenuItem
-                                                    className="cursor-pointer gap-2 text-destructive focus:text-destructive"
-                                                    onSelect={() =>
-                                                        setPaiementASupprimer({
-                                                            id: p.id,
-                                                            reference:
-                                                                p.reference,
-                                                            montant: p.montant,
-                                                        })
-                                                    }
+                                                <a
+                                                    href={recu(p.id).url}
+                                                    target="_blank"
+                                                    rel="noopener"
+                                                    aria-label={`Télécharger le reçu ${p.reference}`}
                                                 >
-                                                    <Trash2 className="h-4 w-4" />
-                                                    Supprimer
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
+                                                    <Download
+                                                        className="size-4"
+                                                        aria-hidden="true"
+                                                    />
+                                                    Reçu
+                                                </a>
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                                aria-label={`Supprimer le paiement ${p.reference}`}
+                                                title="Supprimer le paiement"
+                                                onClick={() =>
+                                                    setPaiementASupprimer({
+                                                        id: p.id,
+                                                        reference: p.reference,
+                                                        montant: p.montant,
+                                                    })
+                                                }
+                                            >
+                                                <Trash2
+                                                    className="size-4"
+                                                    aria-hidden="true"
+                                                />
+                                            </Button>
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
                     </Table>
                 )}
-            </Card>
+            </section>
 
             <ModalPaiement
                 open={modalOpen}

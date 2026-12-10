@@ -45,9 +45,13 @@ import {
     Users,
 } from 'lucide-react';
 import AppLogo from './app-logo';
-import { NavMain } from './nav-main';
+import { NavMain, type NavMainItem } from './nav-main';
 
-export function AppSidebar() {
+export function AppSidebar({
+    notificationsNonLues = 0,
+}: {
+    notificationsNonLues?: number;
+}) {
     const { auth } = usePage<{ auth: Auth }>().props;
 
     const isAdmin = auth.user?.roles?.some(
@@ -70,7 +74,7 @@ export function AppSidebar() {
         (role) => role.name == 'Inspecteur pedagogique',
     );
 
-    const mainNavItems: NavItem[] = [
+    const mainNavItems: NavMainItem[] = [
         // Onglets disponible que pour les administrateurs
         ...(isAdmin
             ? [
@@ -265,9 +269,10 @@ export function AppSidebar() {
             : []),
 
         {
-            title: 'Centre de notification',
+            title: 'Centre de notifications',
             href: '/notifications',
             icon: BellDotIcon,
+            badge: notificationsNonLues,
         },
     ];
 
@@ -290,16 +295,16 @@ export function AppSidebar() {
     return (
         <Sidebar
             collapsible="icon"
-            variant="inset"
-            className="border-r border-white/5 bg-slate-950"
+            variant="sidebar"
+            className="border-sidebar-border"
         >
-            <SidebarHeader className="border-b border-white/5 pb-3">
+            <SidebarHeader className="h-16 justify-center border-b border-sidebar-border px-4 group-data-[collapsible=icon]:px-2">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             size="lg"
                             asChild
-                            className="hover:bg-white/5"
+                            className="gap-3 group-data-[collapsible=icon]:justify-center hover:bg-transparent active:bg-transparent"
                         >
                             <Link href={dashboard()} prefetch>
                                 <AppLogo />
@@ -309,15 +314,15 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent className="overflow-y-auto px-2 py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <SidebarContent className="gap-4 overflow-y-auto p-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <NavMain items={mainNavItems} title="Gestion académique" />
                 {isAdmin && (
                     <NavMain items={mainNavItemsPersonnel} title="Personnel" />
                 )}
             </SidebarContent>
 
-            <SidebarFooter className="border-t border-white/5 p-2">
-                <NavFooter items={footerNavItems} className="mt-auto" />
+            <SidebarFooter className="gap-3 border-t border-sidebar-border p-3">
+                <NavFooter items={footerNavItems} />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

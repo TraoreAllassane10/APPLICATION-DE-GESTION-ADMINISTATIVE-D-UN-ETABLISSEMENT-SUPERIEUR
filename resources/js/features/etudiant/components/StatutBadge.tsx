@@ -1,22 +1,41 @@
-import { StatutEtudiant } from "../types/etudiant.types";
+import { cn } from '@/lib/utils';
+import { StatutEtudiant } from '../types/etudiant.types';
 
-
-export const statutConfig: Record<StatutEtudiant, { className: string; dotClass: string }> = {
-  Affecté:   { className: 'bg-emerald-50 text-emerald-700 border border-emerald-200', dotClass: 'bg-emerald-500' },
-  Naff:      { className: 'bg-rose-50 text-rose-700 border border-rose-200',          dotClass: 'bg-rose-500'    },
-  Réaffecté: { className: 'bg-blue-50 text-blue-700 border border-blue-200',          dotClass: 'bg-blue-500'    },
-  Transfert: { className: 'bg-amber-50 text-amber-700 border border-amber-200',       dotClass: 'bg-amber-500'   },
-  AP: { className: 'bg-purple-50 text-purple-700 border border-purple-200',       dotClass: 'bg-purple-500'   },
-}
+// Couleurs alignées sur la charte (conteneurs info, accent, succès, primaire)
+export const statutConfig: Record<StatutEtudiant, { className: string }> = {
+    Affecté: {
+        className:
+            'bg-blue-50 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300',
+    },
+    Naff: {
+        className:
+            'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300',
+    },
+    Réaffecté: {
+        className:
+            'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300',
+    },
+    Transfert: {
+        className: 'bg-primary/10 text-primary dark:text-red-300',
+    },
+    AP: {
+        className: 'bg-muted text-muted-foreground',
+    },
+};
 
 function StatutBadge({ statut }: { statut: StatutEtudiant }) {
-  const { className, dotClass } = statutConfig[statut]
-  return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${className}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${dotClass}`} />
-      {statut}
-    </span>
-  )
+    const config = statutConfig[statut] ?? statutConfig.AP;
+
+    return (
+        <span
+            className={cn(
+                'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+                config.className,
+            )}
+        >
+            {statut}
+        </span>
+    );
 }
 
 export default StatutBadge;

@@ -3,10 +3,10 @@ import {
     Card,
     CardContent,
     CardDescription,
+    CardFooter,
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
 import {
     BookOpen,
     CheckCircle2,
@@ -18,12 +18,12 @@ import {
     Users,
 } from 'lucide-react';
 import { ForwardRefExoticComponent, RefAttributes, useState } from 'react';
+import { EtudiantFormData } from '../types/etudiant.types';
 import Step1 from './steps/Step1';
 import Step2 from './steps/Step2';
 import Step3 from './steps/Step3';
 import Step4 from './steps/Step4';
 import Stepper from './steps/Stepper';
-import { EtudiantFormData } from '../types/etudiant.types';
 
 export const emptyForm = (): EtudiantFormData => ({
     ip: '',
@@ -50,12 +50,17 @@ export const emptyForm = (): EtudiantFormData => ({
     nom_responsable: null,
     numero_responsable: null,
     profession_responsable: null,
-    photo: null
+    photo: null,
 });
 
 export type Civilite = 'M.' | 'Mme' | 'Mlle';
 export type Genre = 'Masculin' | 'Féminin';
-export type StatutEtudiant = 'Affecté' | 'Naff' | 'Réaffecté' | 'Transfert' | 'AP';
+export type StatutEtudiant =
+    | 'Affecté'
+    | 'Naff'
+    | 'Réaffecté'
+    | 'Transfert'
+    | 'AP';
 export type NaturePiece =
     | 'CNI'
     | 'Passeport'
@@ -85,9 +90,9 @@ export const statutConfig: Record<
         dotClass: 'bg-amber-500',
     },
     AP: {
-          className: 'bg-purple-50 text-amber-700 border border-amber-200',
+        className: 'bg-purple-50 text-amber-700 border border-amber-200',
         dotClass: 'bg-amber-500',
-    }
+    },
 };
 
 export const CIVILITES: Civilite[] = ['M.', 'Mme', 'Mlle'];
@@ -97,7 +102,7 @@ export const STATUTS: StatutEtudiant[] = [
     'Naff',
     'Réaffecté',
     'Transfert',
-    'AP'
+    'AP',
 ];
 export const SERIES_BAC = [
     'A1',
@@ -113,7 +118,7 @@ export const SERIES_BAC = [
     'T2',
     'F1',
     'F2',
-    'BT'
+    'BT',
 ];
 export const NATURES_PIECE: NaturePiece[] = [
     'CNI',
@@ -239,20 +244,19 @@ export function EtudiantForm({
     };
 
     return (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-6">
             <Stepper current={step} steps={STEPS} />
 
-            <Card className="shadow-sm">
-                <CardHeader className="pb-4">
-                    <CardTitle className="text-base">
+            <Card className="gap-0 overflow-hidden py-0 shadow-sm">
+                <CardHeader className="gap-1 border-b px-6 py-5">
+                    <CardTitle className="text-lg font-semibold text-chart-3 dark:text-foreground">
                         {stepTitles[step].title}
                     </CardTitle>
                     <CardDescription>
                         {stepTitles[step].description}
                     </CardDescription>
                 </CardHeader>
-                <Separator />
-                <CardContent className="pt-5">
+                <CardContent className="p-6">
                     {step === 1 && (
                         <Step1 data={data} setData={setData} isEdit={isEdit} />
                     )}
@@ -260,53 +264,65 @@ export function EtudiantForm({
                     {step === 3 && <Step3 data={data} setData={setData} />}
                     {step === 4 && <Step4 data={data} setData={setData} />}
                 </CardContent>
-            </Card>
 
-            {/* Navigation */}
-            <div className="flex justify-between">
-                <Button
-                    variant="outline"
-                    onClick={() =>
-                        step === 1 ? onCancel() : setStep((s) => s - 1)
-                    }
-                >
-                    {step === 1 ? (
-                        'Annuler'
-                    ) : (
-                        <>
-                            <ChevronLeft className="mr-1 h-4 w-4" /> Précédent
-                        </>
-                    )}
-                </Button>
-
-                <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">
-                        Étape {step} / {STEPS.length}
-                    </span>
+                {/* Navigation */}
+                <CardFooter className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4">
                     <Button
+                        type="button"
+                        variant="outline"
                         onClick={() =>
-                            step < STEPS.length
-                                ? setStep((s) => s + 1)
-                                : onSubmit(data)
+                            step === 1 ? onCancel() : setStep((s) => s - 1)
                         }
-                        disabled={!canNext() && isLoading}
                     >
-                        {step < STEPS.length ? (
-                            <>
-                                Suivant{' '}
-                                <ChevronRight className="ml-1 h-4 w-4" />
-                            </>
+                        {step === 1 ? (
+                            'Annuler'
                         ) : (
                             <>
-                                <CheckCircle2 className="mr-1.5 h-4 w-4" />
-                                {isEdit
-                                    ? 'Enregistrer les modifications'
-                                    : "Créer l'étudiant"}
+                                <ChevronLeft
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                Précédent
                             </>
                         )}
                     </Button>
-                </div>
-            </div>
+
+                    <div className="flex items-center gap-4">
+                        <span className="text-sm text-muted-foreground tabular-nums">
+                            Étape {step} / {STEPS.length}
+                        </span>
+                        <Button
+                            type="button"
+                            onClick={() =>
+                                step < STEPS.length
+                                    ? setStep((s) => s + 1)
+                                    : onSubmit(data)
+                            }
+                            disabled={!canNext() && isLoading}
+                        >
+                            {step < STEPS.length ? (
+                                <>
+                                    Suivant
+                                    <ChevronRight
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                </>
+                            ) : (
+                                <>
+                                    <CheckCircle2
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    {isEdit
+                                        ? 'Enregistrer les modifications'
+                                        : "Créer l'étudiant"}
+                                </>
+                            )}
+                        </Button>
+                    </div>
+                </CardFooter>
+            </Card>
         </div>
     );
 }

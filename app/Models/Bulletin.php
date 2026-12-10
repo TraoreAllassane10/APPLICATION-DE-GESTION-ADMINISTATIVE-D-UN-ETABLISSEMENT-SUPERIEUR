@@ -40,7 +40,9 @@ class Bulletin extends Model
             return collect();
         }
 
+        // Enseignements de la classe pour l'année de la période du bulletin uniquement (B14)
         $enseignements = $niveau->enseignements()
+            ->where('enseignements.annee_universitaire_id', $this->periodeAcademique?->annee_universitaire_id)
             ->with(['cours', 'professeur'])
             ->get();
 

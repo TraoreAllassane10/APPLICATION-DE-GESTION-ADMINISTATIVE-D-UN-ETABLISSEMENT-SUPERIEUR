@@ -4,6 +4,7 @@ namespace App\Modules\Moyenne\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Moyenne;
+use App\Modules\Moyenne\Requests\GetMoyennesRequest;
 use App\Modules\Moyenne\Services\MoyenneService;
 use App\Modules\PeriodeAcademique\Services\PeriodeAcademiqueService;
 use Exception;
@@ -39,11 +40,11 @@ class ProfesseurMoyenneController extends Controller
         ]);
     }
 
-    public function getMoyennes(Request $request)
+    public function getMoyennes(GetMoyennesRequest $request)
     {
-        $classeId = $request->query('classeId') ?? null;
-        $enseignementId = $request->query('enseignementId') ?? null;
-        $periodeId = $request->query('periodeId') ?? null;
+        $classeId = (int) $request->validated('classeId');
+        $enseignementId = (int) $request->validated('enseignementId');
+        $periodeId = (int) $request->validated('periodeId');
 
         $data = $this->moyenneService->getMoyennes($classeId, $enseignementId, $periodeId);
 

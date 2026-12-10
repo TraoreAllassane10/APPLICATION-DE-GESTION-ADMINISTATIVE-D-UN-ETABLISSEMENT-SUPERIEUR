@@ -2,6 +2,7 @@
 
 use App\Enums\RoleUser;
 use App\Enums\TypeAction;
+use App\Exports\PaiementExport;
 use App\Models\ActivityLog;
 use App\Models\AnneeUniversitaire;
 use App\Models\Inscription;
@@ -9,6 +10,7 @@ use App\Models\Paiement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Maatwebsite\Excel\Facades\Excel;
 use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
@@ -217,3 +219,47 @@ test('Un rôle non autorisé ne peut pas supprimer un paiement', function (RoleU
     'inspecteur pédagogique' => [RoleUser::INSPECTEUR_PEDAGOGIQUE],
     'professeur' => [RoleUser::PROFESSEUR],
 ]);
+
+// ─── Export Excel (B9) ────────────────────────────────────────────────────────
+
+test('L\'export Excel contient tous les paiements de l\'année, au-delà de 20', function () {
+    foreach (range(1, 25) as $i) {
+        creerPaiementExistant($this->inscription, 1000, "REF-EXPORT-{$i}");
+    }
+
+    // Paiement d'une autre année : exclu de l'export
+    $autreInscription = Inscription::factory()->create([
+        'annee_universitaire_id' => AnneeUniversitaire::factory()->create()->id,
+    ]);
+    creerPaiementExistant($autreInscription, 1000, 'REF-AUTRE-ANNEE');
+
+    $export = new PaiementExport($this->inscription->annee_universitaire_id, 'all');
+    $paiements = $export->query()->get();
+
+    expect($paiements)->toHaveCount(25)
+        ->and($paiements->pluck('reference'))->not->toContain('REF-AUTRE-ANNEE')
+        ->and($paiements->first()->relationLoaded('inscription'))->toBeTrue();
+});
+
+test('Le comptable télécharge l\'export Excel des paiements', function () {
+    Excel::fake();
+
+    $this->get('/paiements/export?periode=all')->assertOk();
+
+    Excel::assertDownloaded('Recap_des_paiements_all.xlsx');
+});
+
+// ─── Filtre « Mensuel » de la liste ───────────────────────────────────────────
+
+test('Le filtre Mensuel de la liste exclut le même mois d\'une autre année', function () {
+    creerPaiementExistant($this->inscription, 1000, 'REF-CE-MOIS');
+    creerPaiementExistant($this->inscription, 1000, 'REF-ANNEE-PASSEE')
+        ->update(['date_paiement' => now()->subYear()]);
+
+    $this->get('/paiements?periode=Mensuel')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('paiement/Index', false)
+            ->has('paiements.data', 1)
+            ->where('paiements.data.0.reference', 'REF-CE-MOIS'));
+});

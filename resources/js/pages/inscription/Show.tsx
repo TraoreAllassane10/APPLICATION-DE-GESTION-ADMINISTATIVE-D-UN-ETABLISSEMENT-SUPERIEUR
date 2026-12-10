@@ -1,4 +1,3 @@
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import InscriptionShowHeader from '@/features/inscription/components/show/InscriptionShowHeader';
 import InscriptionShowTabs from '@/features/inscription/components/show/InscriptionShowTabs';
 import TabFinancier from '@/features/inscription/components/show/TabFinancier';
@@ -10,16 +9,11 @@ import {
     Tab,
 } from '@/features/inscription/types/inscription.types';
 import AppLayout from '@/layouts/app-layout';
+import { dashboard } from '@/routes';
+import { index as inscriptionsIndex, show } from '@/routes/inscriptions';
 import { Auth, BreadcrumbItem } from '@/types';
-import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, Lock } from 'lucide-react';
+import { Head, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Tableau de bord', href: '/dashboard' },
-    { title: 'Inscriptions', href: '/inscriptions' },
-    { title: 'Dossier d\inscription', href: '#' },
-];
 
 export default function Show() {
     const { inscription, auth } = usePage<{
@@ -29,59 +23,60 @@ export default function Show() {
 
     const [activeTab, setActiveTab] = useState<Tab>('general');
 
-    const isAdmin = auth.user?.roles?.some(
-        (role) => role.name == 'Administrateur',
+    // La situation financière est réservée à l'Administrateur et au Comptable
+    const voitFinances = !!auth.user?.roles?.some((role) =>
+        ['Administrateur', 'Comptable'].includes(role.name),
+    );
+    const onglets = TABS.filter(
+        (tab) => tab.id !== 'financier' || voitFinances,
     );
 
-    const isComptable = auth.user?.roles?.some(
-        (role) => role.name == 'Comptable',
-    );
+    const nomComplet =
+        `${inscription.etudiant?.nom ?? ''} ${inscription.etudiant?.prenom ?? ''}`.trim();
+
+    const breadcrumbs: BreadcrumbItem[] = [
+        { title: 'Tableau de bord', href: dashboard().url },
+        { title: 'Inscriptions', href: inscriptionsIndex().url },
+        {
+            title: nomComplet || "Dossier d'inscription",
+            href: show(inscription.id).url,
+        },
+    ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head
-                title={`Inscription — ${inscription.etudiant?.prenom} ${inscription.etudiant?.nom}`}
-            />
+            <Head title={`Inscription — ${nomComplet}`} />
 
-            <div className="space-y-6 p-6">
-                {/* Breadcrumb */}
-                <Link
-                    href="/inscriptions"
-                    className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-                >
-                    <ArrowLeft className="h-3.5 w-3.5" /> Retour aux
-                    inscriptions
-                </Link>
-
-                <InscriptionShowHeader inscription={inscription} />
-
-                {/* Onglets */}
-                <InscriptionShowTabs
-                    Tabs={TABS}
-                    activeTab={activeTab}
-                    onActiveTab={setActiveTab}
+            <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8">
+                <InscriptionShowHeader
+                    inscription={inscription}
+                    voitFinances={voitFinances}
                 />
 
-                {/* Contenu onglet */}
-                <div>
-                    {activeTab === 'general' && (
-                        <TabGeneral ins={inscription} />
-                    )}
-                    {activeTab === 'financier' &&
-                        (isAdmin || isComptable? (
+                <div className="flex flex-col gap-6">
+                    <InscriptionShowTabs
+                        Tabs={onglets}
+                        activeTab={activeTab}
+                        onActiveTab={setActiveTab}
+                    />
+
+                    <div
+                        role="tabpanel"
+                        id={`panel-${activeTab}`}
+                        aria-labelledby={`tab-${activeTab}`}
+                        tabIndex={0}
+                        className="focus-visible:outline-none"
+                    >
+                        {activeTab === 'general' && (
+                            <TabGeneral ins={inscription} />
+                        )}
+                        {activeTab === 'financier' && voitFinances && (
                             <TabFinancier ins={inscription} />
-                        ) : (
-                            <Alert>
-                                <Lock className="h-8 w-8" />
-                                <AlertDescription className="text-md">
-                                    Desolé ! Vous n'êtes pas authoriser à
-                                    acceder à cette fonctionnalité
-                                </AlertDescription>
-                            </Alert>
-                        ))}
-                    {activeTab === 'resultats' && (
-                        <TabResultats ins={inscription} />
-                    )}
+                        )}
+                        {activeTab === 'resultats' && (
+                            <TabResultats ins={inscription} />
+                        )}
+                    </div>
                 </div>
             </div>
         </AppLayout>

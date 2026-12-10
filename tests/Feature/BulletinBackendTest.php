@@ -13,8 +13,11 @@ use App\Models\Niveau;
 use App\Models\PeriodeAcademique;
 use App\Models\Professeur;
 use App\Models\User;
+use App\Modules\Bulletin\Services\BulletinPdfService;
 use App\Modules\Bulletin\Services\BulletinService;
+use App\Modules\Bulletin\Services\BulletinZipService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
@@ -371,3 +374,74 @@ test('Un utilisateur non autorisé se voit refuser l\'accès aux routes de gén�
 
 
 
+
+// ─── Filtre par année (B14) ───────────────────────────────────────────────────
+
+test('Les enseignements d\'un bulletin ne contiennent que ceux de l\'année de la période', function () {
+    $annee = AnneeUniversitaire::factory()->create();
+    $autreAnnee = AnneeUniversitaire::factory()->create();
+    $niveau = Niveau::factory()->create(['filiere_id' => Filiere::factory()->create()->id]);
+    $prof = Professeur::factory()->create();
+
+    $ensAnnee = Enseignement::factory()->create([
+        'cours_id' => Cours::factory()->create()->id,
+        'professeur_id' => $prof->id,
+        'annee_universitaire_id' => $annee->id,
+    ]);
+    $ensAutreAnnee = Enseignement::factory()->create([
+        'cours_id' => Cours::factory()->create()->id,
+        'professeur_id' => $prof->id,
+        'annee_universitaire_id' => $autreAnnee->id,
+    ]);
+    $niveau->enseignements()->attach([$ensAnnee->id => ['coefficient' => 2], $ensAutreAnnee->id => ['coefficient' => 3]]);
+
+    $periode = PeriodeAcademique::create([
+        'libelle' => 'Semestre 1',
+        'date_debut' => '2025-09-01',
+        'date_fin' => '2026-01-31',
+        'annee_universitaire_id' => $annee->id,
+    ]);
+    $inscription = creerInscription(Etudiant::factory()->create(), $annee);
+    $inscription->niveaux()->attach($niveau->id);
+
+    $bulletin = Bulletin::create([
+        'inscription_id' => $inscription->id,
+        'periode_academique_id' => $periode->id,
+        'statut' => 'BROUILLON',
+    ]);
+
+    expect($bulletin->enseignements->pluck('id')->all())->toBe([$ensAnnee->id]);
+});
+
+test('Le ZIP des bulletins d\'une classe ne contient que les inscrits de l\'année de la période', function () {
+    $annee = AnneeUniversitaire::factory()->create();
+    $autreAnnee = AnneeUniversitaire::factory()->create();
+    $niveau = Niveau::factory()->create(['filiere_id' => Filiere::factory()->create()->id]);
+    $periode = PeriodeAcademique::create([
+        'libelle' => 'Semestre 1',
+        'date_debut' => '2025-09-01',
+        'date_fin' => '2026-01-31',
+        'annee_universitaire_id' => $annee->id,
+    ]);
+
+    $inscritAnnee = creerInscription(Etudiant::factory()->create(), $annee);
+    $inscritAutreAnnee = creerInscription(Etudiant::factory()->create(), $autreAnnee);
+    $inscritAnnee->niveaux()->attach($niveau->id);
+    $inscritAutreAnnee->niveaux()->attach($niveau->id);
+
+    // Le PDF n'est pas généré : on relève seulement les inscriptions demandées
+    $demandes = [];
+    $this->mock(BulletinPdfService::class, function ($mock) use (&$demandes) {
+        $mock->shouldReceive('getOrGeneratePdf')->andReturnUsing(function ($inscriptionId) use (&$demandes) {
+            $demandes[] = $inscriptionId;
+
+            return "bulletins/inexistant_{$inscriptionId}.pdf";
+        });
+    });
+
+    $chemin = app(BulletinZipService::class)->GenererZipBulletinDuneClasse($niveau, $periode);
+
+    expect($demandes)->toBe([$inscritAnnee->id]);
+
+    Storage::disk('public')->delete($chemin);
+});

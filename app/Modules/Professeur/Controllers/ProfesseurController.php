@@ -16,6 +16,7 @@ use App\Modules\Professeur\Services\ProfesseurService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -71,16 +72,14 @@ class ProfesseurController extends Controller
     public function store(CreateProfesseurRequest $request)
     {
         try {
-            // Validation des entrées
-            $data = $request->validated();
+            $this->professeurService->createProfesseur($request->validated());
 
-            //Creation d'un professeur
-            $this->professeurService->createProfesseur($data);
-
-            return response()->json(["success" => true, "message" => "Professeur enregistré avec succès"]);
+            return to_route('professeur')->with('success', 'Enseignant enregistré avec succès.');
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
-            Log::info("Erreur survenue lors de la création de l'enseignant", ["erreur" => $e->getMessage()]);
-            return response()->json(["message" => "Erreur survenue lors de l'enregistrement de l'enseignant"]);
+            Log::error("Erreur survenue lors de la création de l'enseignant", ["erreur" => $e->getMessage()]);
+            throw $e;
         }
     }
 
@@ -102,25 +101,24 @@ class ProfesseurController extends Controller
     public function update(UpdateProfesseurRequest $request, Professeur $professeur)
     {
         try {
-            // Validation des entrées
-            $data = $request->validated();
+            $this->professeurService->updateProfesseur($professeur, $request->validated());
 
-            $this->professeurService->updateProfesseur($professeur, $data);
-
-            return response()->json(["success" => true]);
+            return to_route('professeur')->with('success', 'Enseignant modifié avec succès.');
         } catch (Exception $e) {
-            return response()->json(["message" => $e->getMessage()]);
+            Log::error("Erreur survenue lors de la modification de l'enseignant", ["erreur" => $e->getMessage()]);
+            throw $e;
         }
     }
 
     public function delete(Professeur $professeur)
     {
         try {
-            //Suppression d'un professeur
             $this->professeurService->deleteProfesseur($professeur);
-            return response()->json(["success" => true]);
+
+            return back()->with('success', 'Enseignant supprimé.');
         } catch (Exception $e) {
-            return response()->json(["message" => "Erreur survenue lors de la suppression"]);
+            Log::error("Erreur survenue lors de la suppression de l'enseignant", ["erreur" => $e->getMessage()]);
+            throw $e;
         }
     }
 

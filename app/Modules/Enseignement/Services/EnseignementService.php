@@ -4,6 +4,7 @@ namespace App\Modules\Enseignement\Services;
 
 use App\Models\Enseignement;
 use App\Modules\AnneeAcademique\Services\AnneeAcademiqueService;
+use Illuminate\Validation\ValidationException;
 
 
 class EnseignementService
@@ -105,15 +106,24 @@ class EnseignementService
         return $enseignementSupprime;
     }
 
-    public function updateCoefficentInClasse(string $id, array $data)
+    /**
+     * Modifie le coefficient d'un enseignement dans UNE classe, sans toucher aux autres classes.
+     * (L'ancien syncWithPivotValues détachait toutes les autres classes : bug B12.)
+     *
+     * @throws ValidationException si l'enseignement n'est pas donné dans cette classe
+     */
+    public function updateCoefficentInClasse(Enseignement $enseignement, array $data): void
     {
-        $enseignement = Enseignement::find($id);
+        $classeId = (int) $data['classeId'];
 
-        $coefficientModifie = $enseignement->niveaux()->syncWithPivotValues($data['classeId'], [
-            "coefficient" => $data['coefficient']
+        if (! $enseignement->niveaux()->whereKey($classeId)->exists()) {
+            throw ValidationException::withMessages([
+                'classeId' => "Cet enseignement n'est pas donné dans cette classe.",
+            ]);
+        }
+
+        $enseignement->niveaux()->updateExistingPivot($classeId, [
+            'coefficient' => $data['coefficient'],
         ]);
-
-
-        return $coefficientModifie;
     }
 }

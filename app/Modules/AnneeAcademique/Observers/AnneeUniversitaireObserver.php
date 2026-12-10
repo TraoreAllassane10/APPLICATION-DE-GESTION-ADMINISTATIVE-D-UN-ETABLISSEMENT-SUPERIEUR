@@ -15,8 +15,8 @@ class AnneeUniversitaireObserver
     public function created(AnneeUniversitaire $anneeUniversitaire): void
     {
         ActivityLog::create([
-            "user_id" => Auth::user()->id,
-            "user_name" => Auth::user()->name,
+            "user_id" => Auth::id(),
+            "user_name" => Auth::user()?->name ?? 'Système',
             "action" => TypeAction::CREATION->value,
             "entite_type" => "Année Academique",
             "entite_id" => (string) $anneeUniversitaire->id,
@@ -30,8 +30,8 @@ class AnneeUniversitaireObserver
     public function deleted(AnneeUniversitaire $anneeUniversitaire): void
     {
         ActivityLog::create([
-            "user_id" => Auth::user()->id,
-            "user_name" => Auth::user()->name,
+            "user_id" => Auth::id(),
+            "user_name" => Auth::user()?->name ?? 'Système',
             "action" => TypeAction::SUPPRESSION->value,
             "entite_type" => "Année Academique",
             "entite_id" => (string) $anneeUniversitaire->id,

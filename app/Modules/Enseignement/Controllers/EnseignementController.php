@@ -3,14 +3,17 @@
 namespace App\Modules\Enseignement\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\Enseignement;
 use App\Models\Niveau;
 use App\Modules\Cours\Services\CoursService;
+use App\Modules\Enseignement\Requests\UpdateCoefficientClasseRequest;
 use App\Modules\Enseignement\Services\EnseignementService;
 use App\Modules\Niveau\Services\NiveauService;
 use App\Modules\Professeur\Services\ProfesseurService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class EnseignementController extends Controller
@@ -128,16 +131,23 @@ class EnseignementController extends Controller
         }
     }
 
-    public function updateCoefficentInClasse(Request $request, string $enseignement)
+    // Validation (422) par la FormRequest, enseignement inexistant = 404 (liaison de route)
+    public function updateCoefficentInClasse(UpdateCoefficientClasseRequest $request, Enseignement $enseignement)
     {
         try {
-            $data = $request->validate(["classeId" => ['required'], "coefficient" => ["required"]]);
+            $this->enseignementService->updateCoefficentInClasse($enseignement, $request->validated());
 
-            $this->enseignementService->updateCoefficentInClasse($enseignement, $data);
-
-            return response()->json(["success" => true]);
+            return response()->json(["success" => true, "message" => "Coefficient mis à jour avec succès."]);
+        } catch (ValidationException $e) {
+            // Erreur métier : renvoyée en 422 avec le message sous le champ
+            throw $e;
         } catch (Exception $e) {
             Log::error('Erreur survenue lors de la mise à jour d\'un coefficient', ["erreur" => $e->getMessage()]);
+
+            return response()->json([
+                "success" => false,
+                "message" => "Erreur survenue lors de la mise à jour du coefficient.",
+            ], 500);
         }
     }
 }

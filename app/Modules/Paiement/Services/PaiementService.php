@@ -44,7 +44,8 @@ class PaiementService
                     now()->endOfWeek()
                 ]);
             } else if ($request->periode == 'Mensuel') {
-                $q->whereMonth('date_paiement', now()->month);
+                $q->whereMonth('date_paiement', now()->month)
+                    ->whereYear('date_paiement', now()->year);
             }
         });
 

@@ -1,22 +1,39 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
     Popover,
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
-import { SidebarTrigger } from '@/components/ui/sidebar';
+import { useSidebar } from '@/components/ui/sidebar';
+import { UserMenuContent } from '@/components/user-menu-content';
 import { formatRelativeDate } from '@/features/notification/helpers';
 import { EtudiantCreeNotification } from '@/features/notification/types/notification.types';
+import { useInitials } from '@/hooks/use-initials';
+import { cn } from '@/lib/utils';
+import { notifications as notificationsRoute } from '@/routes';
+import { anneeActive as anneeActiveRoute } from '@/routes/edit';
 import {
     Annee,
     Auth,
     type BreadcrumbItem as BreadcrumbItemType,
 } from '@/types';
-import { usePage } from '@inertiajs/react';
-import { Bell } from 'lucide-react';
-import { Badge } from './ui/badge';
+import { Link, usePage } from '@inertiajs/react';
+import {
+    Bell,
+    CalendarDays,
+    ChevronDown,
+    PanelLeftClose,
+    PanelLeftOpen,
+} from 'lucide-react';
 
+// En-tête blanc (64px) : repli du menu, fil d'Ariane, année de travail, notifications, compte
 export function AppSidebarHeader({
     breadcrumbs = [],
     notifications,
@@ -28,27 +45,80 @@ export function AppSidebarHeader({
         anneeActive,
         auth: { user },
     } = usePage<{ anneeActive: Annee | null; auth: Auth }>().props;
+    const { state, isMobile, toggleSidebar } = useSidebar();
+    const getInitials = useInitials();
+
+    const nonLues = notifications.filter((n) => !n.read_at).length;
+    const menuReplie = isMobile || state === 'collapsed';
 
     return (
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border/50 px-6 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 md:px-4">
-            <div className="flex items-center gap-2">
-                <SidebarTrigger className="-ml-1" />
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border bg-card px-4 md:px-8">
+            <div className="flex min-w-0 items-center gap-4">
+                <button
+                    type="button"
+                    onClick={toggleSidebar}
+                    aria-label={
+                        menuReplie
+                            ? 'Déplier le menu latéral'
+                            : 'Replier le menu latéral'
+                    }
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors duration-150 ease-out hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
+                    {menuReplie ? (
+                        <PanelLeftOpen className="size-[18px]" aria-hidden />
+                    ) : (
+                        <PanelLeftClose className="size-[18px]" aria-hidden />
+                    )}
+                </button>
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
             </div>
 
-            <div className="flex items-center gap-4">
-                {/* Popover de Notification */}
+            <div className="flex shrink-0 items-center gap-3 md:gap-4">
+                {/* Année de travail : la page Configurations permet d'en changer */}
+                <Link
+                    href={anneeActiveRoute()}
+                    prefetch
+                    className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3 py-1 text-xs font-medium text-foreground transition-colors duration-150 ease-out hover:border-sidebar focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
+                    <CalendarDays
+                        className="size-4 text-sidebar dark:text-sidebar-foreground"
+                        aria-hidden
+                    />
+                    <span>
+                        <span className="hidden sm:inline">
+                            Année de travail :{' '}
+                        </span>
+                        <span className="tabular-nums">
+                            {anneeActive?.libelle ?? 'Aucune'}
+                        </span>
+                    </span>
+                    <ChevronDown
+                        className="size-4 text-muted-foreground"
+                        aria-hidden
+                    />
+                </Link>
+
+                {/* Notifications récentes */}
                 <Popover>
                     <PopoverTrigger asChild>
                         <Button
                             variant="ghost"
                             size="icon"
-                            className="relative rounded-full"
+                            className="relative rounded-full text-muted-foreground hover:text-foreground"
+                            aria-label={
+                                nonLues > 0
+                                    ? `Notifications (${nonLues} non lue${nonLues > 1 ? 's' : ''})`
+                                    : 'Notifications'
+                            }
                         >
-                            <Bell className="h-5 w-5" />
-
-                            {notifications.length > 0 && (
-                                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-600 ring-2 ring-white" />
+                            <Bell className="size-5" aria-hidden />
+                            {nonLues > 0 && (
+                                <span
+                                    aria-hidden
+                                    className="absolute -top-0.5 -right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[11px] leading-none font-semibold text-primary-foreground tabular-nums"
+                                >
+                                    {nonLues > 9 ? '9+' : nonLues}
+                                </span>
                             )}
                         </Button>
                     </PopoverTrigger>
@@ -61,17 +131,17 @@ export function AppSidebarHeader({
                                 notifications.map((notification) => (
                                     <div
                                         key={notification.id}
-                                        className={`p-4 text-sm transition-colors hover:bg-muted/50 ${
-                                            !notification.read_at
-                                                ? 'bg-muted/20'
-                                                : ''
-                                        }`}
+                                        className={cn(
+                                            'p-4 text-sm transition-colors duration-150 ease-out hover:bg-muted/60',
+                                            !notification.read_at &&
+                                                'bg-primary/5',
+                                        )}
                                     >
-                                        <div className="flex items-center justify-between font-medium">
+                                        <div className="flex items-center justify-between gap-2 font-medium">
                                             <span>
                                                 {notification.data.titre}
                                             </span>
-                                            <span className="text-xs text-muted-foreground">
+                                            <span className="shrink-0 text-xs text-muted-foreground">
                                                 {formatRelativeDate(
                                                     notification.created_at,
                                                 )}
@@ -88,12 +158,40 @@ export function AppSidebarHeader({
                                 </div>
                             )}
                         </div>
+                        <div className="border-t p-2">
+                            <Link
+                                href={notificationsRoute()}
+                                className="block rounded-md px-2 py-1.5 text-center text-sm font-medium text-primary transition-colors duration-150 ease-out hover:bg-accent"
+                            >
+                                Voir toutes les notifications
+                            </Link>
+                        </div>
                     </PopoverContent>
                 </Popover>
 
-                <Badge variant="destructive">
-                    Année Académique: {anneeActive?.libelle ?? 'Aucune'}
-                </Badge>
+                {/* Compte utilisateur */}
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <button
+                            type="button"
+                            aria-label="Menu du compte"
+                            className="rounded-full focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                        >
+                            <Avatar className="size-9 rounded-full">
+                                <AvatarImage
+                                    src={user.avatar}
+                                    alt={user.name}
+                                />
+                                <AvatarFallback className="bg-sidebar text-xs font-semibold text-white">
+                                    {getInitials(user.name)}
+                                </AvatarFallback>
+                            </Avatar>
+                        </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="min-w-56" align="end">
+                        <UserMenuContent user={user} />
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </div>
         </header>
     );

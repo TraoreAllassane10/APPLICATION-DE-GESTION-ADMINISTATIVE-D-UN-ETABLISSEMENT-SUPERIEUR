@@ -19,8 +19,8 @@ class UserObserver
         }
 
         ActivityLog::create([
-            'user_id' => Auth::user()->id,
-            'user_name' => Auth::user()->name,
+            'user_id' => Auth::id(),
+            'user_name' => Auth::user()?->name ?? 'Système',
             'action' => TypeAction::CREATION->value,
             'entite_type' => 'Utilisateur',
             'entite_id' => (string) $user->id,
@@ -35,8 +35,8 @@ class UserObserver
         }
 
         ActivityLog::create([
-            'user_id' => Auth::user()->id,
-            'user_name' => Auth::user()->name,
+            'user_id' => Auth::id(),
+            'user_name' => Auth::user()?->name ?? 'Système',
             'action' => TypeAction::SUPPRESSION->value,
             'entite_type' => 'Utilisateur',
             'entite_id' => (string) $user->id,

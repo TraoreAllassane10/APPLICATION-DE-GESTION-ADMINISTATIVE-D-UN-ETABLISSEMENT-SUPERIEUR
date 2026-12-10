@@ -151,7 +151,85 @@ class CalculMoyenneService
             }
         }
 
+        // Rangs enregistrés ici, après le recalcul (et non plus pendant la lecture : B21)
+        if (! $simulation) {
+            $this->enregistrerRangs($enseignement, $periode, $inscriptionsPubliees);
+        }
+
         return $resultat;
+    }
+
+    /**
+     * Classement par règle de compétition : ex æquo au même rang, puis rang suivant sauté (1, 1, 3).
+     * Les moyennes null ne sont pas classées (rang null).
+     *
+     * @param  array<int|string, float|null>  $moyennes  moyennes indexées par clé (ex. inscription_id)
+     * @return array<int|string, int|null> rangs indexés par la même clé
+     */
+    public function classer(array $moyennes): array
+    {
+        $rangs = array_map(fn () => null, $moyennes);
+
+        $classees = array_filter($moyennes, fn ($valeur) => $valeur !== null);
+        arsort($classees);
+
+        $position = 0;
+        $rangActuel = 0;
+        $precedente = null;
+
+        foreach ($classees as $cle => $valeur) {
+            $position++;
+
+            if ($precedente === null || (float) $valeur < $precedente) {
+                $rangActuel = $position;
+            }
+
+            $rangs[$cle] = $rangActuel;
+            $precedente = (float) $valeur;
+        }
+
+        return $rangs;
+    }
+
+    /**
+     * Enregistre le rang de chaque inscrit, classe par classe de l'enseignement.
+     * Les inscriptions au bulletin PUBLIE gardent leur rang (bulletin figé) mais comptent dans le classement.
+     *
+     * @param  Collection<int, int>  $inscriptionsPubliees
+     */
+    public function enregistrerRangs(Enseignement $enseignement, PeriodeAcademique $periode, Collection $inscriptionsPubliees): void
+    {
+        $classeIds = $enseignement->niveaux()->pluck('niveaux.id');
+
+        foreach ($classeIds as $classeId) {
+            $inscritsClasse = Inscription::query()
+                ->without(['etudiant', 'annee', 'niveaux'])
+                ->whereHas('niveaux', fn ($q) => $q->where('niveaux.id', $classeId))
+                ->where('annee_universitaire_id', $periode->annee_universitaire_id)
+                ->pluck('id');
+
+            $moyennes = Moyenne::where('enseignement_id', $enseignement->id)
+                ->where('periode_academique_id', $periode->id)
+                ->whereIn('inscription_id', $inscritsClasse)
+                ->get();
+
+            $rangs = $this->classer(
+                $moyennes->mapWithKeys(fn ($m) => [
+                    $m->id => $m->valeur !== null ? (float) $m->valeur : null,
+                ])->all()
+            );
+
+            foreach ($moyennes as $moyenne) {
+                $rang = $rangs[$moyenne->id] ?? null;
+
+                if ($inscriptionsPubliees->contains($moyenne->inscription_id) || $moyenne->rang === $rang) {
+                    continue;
+                }
+
+                // Mise à jour directe : pas d'événement de modèle à déclencher pour un rang
+                Moyenne::whereKey($moyenne->id)->update(['rang' => $rang]);
+            }
+        }
     }
 
     /**

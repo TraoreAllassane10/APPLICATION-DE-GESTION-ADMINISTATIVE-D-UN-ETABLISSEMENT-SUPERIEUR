@@ -36,7 +36,7 @@ class InscriptionController extends Controller
                 "niveaux" => $response['niveaux'],
                 "inscriptions" => $response['inscriptions'],
                 "stats" => $response['stats'],
-                'filters' => $request->only(['search', 'genre', 'statut'])
+                'filters' => $request->only(['search', 'genre', 'statut', 'niveau'])
             ]);
         } catch (Exception $e) {
             Log::error('Erreur lors de la generation de la vue d\'affichage des inscrits', ["erreur" => $e->getMessage()]);

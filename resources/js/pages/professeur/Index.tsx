@@ -1,26 +1,19 @@
-import ModalConfirmationSuppression from '@/components/modals/ModalConfirmationSuppression';
+import ProfesseurController from '@/actions/App/Modules/Professeur/Controllers/ProfesseurController';
 import { Button } from '@/components/ui/button';
 import FiltreProfesseur from '@/features/professeur/components/Filtre-professeur';
+import ProfesseurDeleteDialog from '@/features/professeur/components/ProfesseurDeleteDialog';
 import TableProfesseur from '@/features/professeur/components/TableProfesseur';
-
-import useProfesseur from '@/features/professeur/hooks/useProfesseur';
 import { Professeur } from '@/features/professeur/types/professeur.types';
 import AppLayout from '@/layouts/app-layout';
-import { BreadcrumbItem } from '@/types';
+import { professeur as professeurIndex } from '@/routes';
+import { BreadcrumbItem, Meta } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
 import { PlusCircle, Sheet } from 'lucide-react';
 import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Professeurs', href: '/professeur' },
+    { title: 'Professeurs', href: professeurIndex().url },
 ];
-
-interface Meta {
-    current_page: number;
-    from: number;
-    last_page: number;
-    links: { active: boolean; label: string; page: number; url: string }[];
-}
 
 export interface ProfesseurProps {
     professeurs: {
@@ -33,25 +26,21 @@ export interface ProfesseurProps {
 
 const Index = () => {
     const { professeurs, filtre } = usePage<ProfesseurProps>().props;
-    const [selectedId, setSelectedId] = useState<number | null>(null);
-    const [search, setSearch] = useState<string>(filtre ?? "");
-
-    const { deleteProfesseur, searchProfesseur } = useProfesseur();
+    const [aSupprimer, setASupprimer] = useState<Professeur | null>(null);
+    const [search, setSearch] = useState<string>(filtre ?? '');
 
     const handleSearch = () => {
-        searchProfesseur(search);
-    };
-
-    const handleDelete = async () => {
-        if (selectedId) {
-            await deleteProfesseur(selectedId);
-            setSelectedId(null);
-        }
+        router.get(
+            professeurIndex().url,
+            { search },
+            { preserveState: true, replace: true },
+        );
     };
 
     const handleReset = () => {
-        router.get('/professeur')
-    }
+        setSearch('');
+        router.get(professeurIndex().url, {}, { replace: true });
+    };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -63,28 +52,33 @@ const Index = () => {
                             Gestion des enseignants
                         </h1>
                         <p className="mt-0.5 text-sm text-muted-foreground">
-                            Visualiser et Gerer tous les enseignants
+                            Visualiser et gérer tous les enseignants
                         </p>
                     </div>
 
                     <div className="flex place-items-center gap-2">
-                        <a href={`professeur/export`}>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                className="gap-1.5"
-                            >
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            className="gap-1.5"
+                            asChild
+                        >
+                            {/* Téléchargement de fichier : lien classique, pas de visite Inertia */}
+                            <a href={ProfesseurController.export().url}>
                                 <Sheet className="h-3.5 w-3.5" /> Exporter vers
                                 Excel
-                            </Button>
-                        </a>
+                            </a>
+                        </Button>
 
-                        <Link href="professeur/create">
-                            <Button className="gap-2 transition duration-300 hover:bg-red-700">
+                        <Button
+                            className="gap-2 transition duration-300 hover:bg-red-700"
+                            asChild
+                        >
+                            <Link href={ProfesseurController.create()}>
                                 <PlusCircle className="h-4 w-4" />
                                 Ajouter un enseignant
-                            </Button>
-                        </Link>
+                            </Link>
+                        </Button>
                     </div>
                 </div>
 
@@ -98,22 +92,16 @@ const Index = () => {
                     onReset={handleReset}
                 />
 
-                {/* Table d'afichages des enseignants */}
+                {/* Table d'affichage des enseignants */}
                 <TableProfesseur
                     professeurs={professeurs}
-                    setSelectedId={setSelectedId}
+                    onSupprimer={setASupprimer}
                 />
             </div>
 
-            {/* Dialog confirmation suppression */}
-            <ModalConfirmationSuppression
-                title="Supprimer ce professeur ?"
-                content=" Cette action est irréversible. Les données liées à
-                            ce professeur (séances, cours, etc.) pourraient
-                            également être affectées."
-                selectedId={selectedId}
-                handleDelete={handleDelete}
-                setSelectedId={setSelectedId}
+            <ProfesseurDeleteDialog
+                professeur={aSupprimer}
+                onFermer={() => setASupprimer(null)}
             />
         </AppLayout>
     );

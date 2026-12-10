@@ -1,6 +1,8 @@
-
 import ModalConfirmationSuppression from '@/components/modals/ModalConfirmationSuppression';
-import EtudiantFiltresSection from '@/features/etudiant/components/acceuil/EtudiantFiltresSection';
+import EtudiantFiltresSection, {
+    CleFiltre,
+    FiltresEtudiant,
+} from '@/features/etudiant/components/acceuil/EtudiantFiltresSection';
 import EtudiantHeaderSection from '@/features/etudiant/components/acceuil/EtudiantHeaderSection';
 import EtudiantTableauSection from '@/features/etudiant/components/acceuil/EtudiantTableauSection';
 import EtudiantStats from '@/features/etudiant/components/EtudiantStats';
@@ -10,23 +12,20 @@ import {
     StatsEtudiant,
 } from '@/features/etudiant/types/etudiant.types';
 import AppLayout from '@/layouts/app-layout';
+import { dashboard, etudiants as etudiantsIndex } from '@/routes';
 import { BreadcrumbItem } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Tableau de bord', href: '/dashboard' },
-    { title: 'Etudiants', href: '/etudiants' },
+    { title: 'Tableau de bord', href: dashboard().url },
+    { title: 'Étudiants', href: etudiantsIndex().url },
 ];
 
 interface EtudiantProps {
     stats: StatsEtudiant;
     etudiants: EtudiantData;
-    filters: {
-        search: string;
-        statut: string;
-        genre: string;
-    };
+    filters: FiltresEtudiant;
     [key: string]: unknown;
 }
 
@@ -38,51 +37,62 @@ export default function Index() {
     const [filtreGenre, setFiltreGenre] = useState(filters.genre ?? 'all');
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
-    const hasFilters =
-        search || filtreStatut !== 'all' || filtreGenre !== 'all';
+    const { deleteEtudiant, rechercheEtFiltrage } = useEtudiant();
+
+    // Filtres réellement appliqués à la liste affichée
+    const hasFilters = Boolean(
+        filters.search ||
+            (filters.statut && filters.statut !== 'all') ||
+            (filters.genre && filters.genre !== 'all'),
+    );
 
     const reset = () => {
         setSearch('');
         setFiltreStatut('all');
         setFiltreGenre('all');
-
-        router.visit('/etudiants');
+        router.visit(etudiantsIndex());
     };
-
-    const { deleteEtudiant, rechercheEtFiltrage } = useEtudiant();
 
     const handleDelete = async () => {
         if (selectedId) {
-            console.log("delete");
             await deleteEtudiant(selectedId);
             setSelectedId(null);
         }
     };
 
-    // Synchronisation des states
-    useEffect(() => {
+    // Synchronisation des champs avec les filtres renvoyés par le serveur
+    // (ajustement pendant le rendu, sans useEffect)
+    const cleFiltres = `${filters.search ?? ''}|${filters.statut ?? ''}|${filters.genre ?? ''}`;
+    const [cleSynchronisee, setCleSynchronisee] = useState(cleFiltres);
+    if (cleFiltres !== cleSynchronisee) {
+        setCleSynchronisee(cleFiltres);
         setSearch(filters.search ?? '');
         setFiltreStatut(filters.statut ?? 'all');
         setFiltreGenre(filters.genre ?? 'all');
-
-    }, [filters.genre, filters.search, filters.statut]);
+    }
 
     const handleSearch = () => {
         rechercheEtFiltrage(search, filtreStatut, filtreGenre);
+    };
+
+    // Retire un seul filtre et relance la recherche avec les autres
+    const retirerFiltre = (cle: CleFiltre) => {
+        rechercheEtFiltrage(
+            cle === 'search' ? '' : (filters.search ?? ''),
+            cle === 'statut' ? 'all' : (filters.statut ?? 'all'),
+            cle === 'genre' ? 'all' : (filters.genre ?? 'all'),
+        );
     };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Étudiants" />
 
-            <div className="space-y-6 p-6">
-                {/* Header */}
+            <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8">
                 <EtudiantHeaderSection />
 
-                {/* Stats */}
                 <EtudiantStats stats={stats} />
 
-                {/* Filtres */}
                 <EtudiantFiltresSection
                     search={search}
                     onChangeSearch={setSearch}
@@ -91,12 +101,11 @@ export default function Index() {
                     filtreStatut={filtreStatut}
                     onChangeFiltreStatut={setFiltreStatut}
                     onSearch={handleSearch}
-                    hasFilters={hasFilters}
                     reset={reset}
-                    totalEtudiant={etudiants.data.length}
+                    filtresAppliques={filters}
+                    onRetirerFiltre={retirerFiltre}
                 />
 
-                {/* Tableau */}
                 <EtudiantTableauSection
                     etudiants={etudiants}
                     hasFilters={hasFilters}
@@ -104,11 +113,10 @@ export default function Index() {
                     onChangeSelectedId={setSelectedId}
                 />
 
-                {/* Dialog confirmation suppression */}
                 <ModalConfirmationSuppression
                     title="Supprimer cet étudiant ?"
-                    content="Cette action est irréversible. La suppression cet étudiant peut entraîner
-                    la perte de toute ses données. Toutefois la suppression peut echouer si l'étudiant a fait l'objet d'au moins une inscription."
+                    content="Cette action est irréversible. La suppression de cet étudiant peut entraîner
+                    la perte de toutes ses données. Toutefois, la suppression peut échouer si l'étudiant a fait l'objet d'au moins une inscription."
                     selectedId={selectedId}
                     setSelectedId={setSelectedId}
                     handleDelete={handleDelete}

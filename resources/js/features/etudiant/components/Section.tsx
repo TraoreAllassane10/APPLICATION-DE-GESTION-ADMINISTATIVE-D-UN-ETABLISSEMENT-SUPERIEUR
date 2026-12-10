@@ -1,6 +1,3 @@
-import { Card, CardContent } from "@/components/ui/card";
-
-
 export default function Section({
     title,
     children,
@@ -9,13 +6,13 @@ export default function Section({
     children: React.ReactNode;
 }) {
     return (
-        <div>
-            <p className="mb-1 text-xs font-bold tracking-wider text-muted-foreground uppercase">
+        <section className="flex flex-col gap-3">
+            <h2 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                 {title}
-            </p>
-            <Card className="overflow-hidden shadow-sm">
-                <CardContent className="divide-y-0 p-4">{children}</CardContent>
-            </Card>
-        </div>
+            </h2>
+            <div className="divide-y overflow-hidden rounded-xl border bg-card shadow-sm">
+                {children}
+            </div>
+        </section>
     );
 }

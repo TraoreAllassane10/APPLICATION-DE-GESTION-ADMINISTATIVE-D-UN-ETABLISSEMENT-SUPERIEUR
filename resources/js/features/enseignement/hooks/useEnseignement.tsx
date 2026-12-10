@@ -146,8 +146,18 @@ export default function useEnseignement() {
                 toast.success('Coefficient mis à jour avec succès');
             }
         } catch (error) {
+            // 422 : premier message de validation (coefficient, classe) ; sinon message du serveur
+            const data = axios.isAxiosError(error)
+                ? error.response?.data
+                : undefined;
+            const premiereErreur = data?.errors
+                ? (Object.values(data.errors)[0] as string[] | undefined)?.[0]
+                : undefined;
+
             toast.error(
-                'Erreur survenue lors de la mise à jour du coefficient',
+                premiereErreur ||
+                    data?.message ||
+                    'Erreur survenue lors de la mise à jour du coefficient',
             );
             console.log(error);
         }
