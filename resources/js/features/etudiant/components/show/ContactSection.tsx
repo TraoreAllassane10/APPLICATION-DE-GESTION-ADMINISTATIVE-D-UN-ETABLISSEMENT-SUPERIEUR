@@ -1,17 +1,17 @@
-
 import { Hash, Mail, MapPin, Phone, Shield } from 'lucide-react';
+import { Etudiant } from '../../types/etudiant.types';
 import InfoRow from '../InfoRow';
 import Section from '../Section';
-import { Etudiant } from '../../types/etudiant.types';
 
 const ContactSection = ({ etudiant }: { etudiant: Etudiant }) => {
     return (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             <Section title="Coordonnées">
                 <InfoRow icon={Mail} label="Email" value={etudiant.email} />
                 <InfoRow
                     icon={Phone}
                     label="Téléphone / Contacts"
+                    numerique
                     value={etudiant.contacts}
                 />
                 <InfoRow
@@ -30,6 +30,7 @@ const ContactSection = ({ etudiant }: { etudiant: Etudiant }) => {
                 <InfoRow
                     icon={Hash}
                     label="Numéro de la pièce"
+                    numerique
                     value={etudiant.numero_piece}
                 />
             </Section>
