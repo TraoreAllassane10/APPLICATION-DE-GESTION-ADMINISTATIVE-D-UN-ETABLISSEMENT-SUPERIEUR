@@ -2,7 +2,9 @@ import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
-import useNotification from '@/features/notification/hooks/useNotification';
+import useNotification, {
+    EVENEMENT_NOTIFICATIONS_MAJ,
+} from '@/features/notification/hooks/useNotification';
 import { EtudiantCreeNotificationData } from '@/features/notification/types/notification.types';
 import { Auth, type BreadcrumbItem } from '@/types';
 import { usePage } from '@inertiajs/react';
@@ -95,6 +97,14 @@ export default function AppSidebarLayout({
 
         loadNotifications();
     }, [channel]);
+
+    // Lecture ou suppression depuis le centre de notifications : on rafraîchit la cloche et le badge
+    useEffect(() => {
+        const recharger = () => getDernieresNotifications();
+        window.addEventListener(EVENEMENT_NOTIFICATIONS_MAJ, recharger);
+        return () =>
+            window.removeEventListener(EVENEMENT_NOTIFICATIONS_MAJ, recharger);
+    }, [getDernieresNotifications]);
 
     return (
         <AppShell variant="sidebar">

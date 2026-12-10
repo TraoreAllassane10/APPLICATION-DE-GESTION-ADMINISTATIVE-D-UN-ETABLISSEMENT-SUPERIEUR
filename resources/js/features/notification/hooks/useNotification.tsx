@@ -1,99 +1,95 @@
+import {
+    clear,
+    deleteMethod,
+    dernieres,
+    marquerNotificationCommeLue,
+    marquerTouteNotificationCommeLue,
+} from '@/routes/notifications';
 import { router } from '@inertiajs/react';
 import axios from 'axios';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import toast from 'react-hot-toast';
 import { EtudiantCreeNotification } from '../types/notification.types';
+
+// Événement navigateur : prévient le layout (cloche, badge du menu) qu'il doit se recharger
+export const EVENEMENT_NOTIFICATIONS_MAJ = 'notifications:maj';
+
+const signalerMiseAJour = () =>
+    window.dispatchEvent(new Event(EVENEMENT_NOTIFICATIONS_MAJ));
 
 export default function useNotification() {
     const [derniereNotifications, setDernieresNotifications] = useState<
         EtudiantCreeNotification[]
     >([]);
     const [loading, setLoading] = useState<boolean>(false);
+    // Identifiant de la notification en cours de traitement (une seule carte à la fois)
+    const [enCours, setEnCours] = useState<string | null>(null);
 
-    const getDernieresNotifications = async () => {
+    const getDernieresNotifications = useCallback(async () => {
         try {
-            setLoading(true);
-
-            const response = await axios.get('/notifications/dernieres');
-
+            const response = await axios.get(dernieres().url);
             if (response.data.success) {
                 setDernieresNotifications(response.data.data);
             }
         } catch (error) {
-            console.log(
-                'Erreur lors de la recuperation des dernieres notifications',
+            console.error(
+                'Erreur lors de la récupération des dernières notifications',
                 error,
             );
+        }
+    }, []);
+
+    // Exécute une action, recharge la page et prévient le layout
+    const executer = async (
+        action: () => Promise<{
+            data: { success?: boolean; message?: string };
+        }>,
+        messageErreur: string,
+        id: string | null = null,
+    ) => {
+        setLoading(true);
+        setEnCours(id);
+        try {
+            const response = await action();
+            if (response.data.success) {
+                if (response.data.message) toast.success(response.data.message);
+                signalerMiseAJour();
+                router.reload();
+            }
+        } catch (error) {
+            console.error(messageErreur, error);
+            toast.error(messageErreur);
         } finally {
             setLoading(false);
+            setEnCours(null);
         }
     };
 
-    const marquerCommeLue = async (id: string) => {
-        try {
-            setLoading(true);
+    const marquerCommeLue = (id: string) =>
+        executer(
+            () => axios.put(marquerNotificationCommeLue(id).url),
+            'Impossible de marquer la notification comme lue.',
+            id,
+        );
 
-            const response = await axios.put(
-                `notifications/${id}/marquer-comme-lue`,
-            );
+    const marquerToutCommeLue = () =>
+        executer(
+            () => axios.put(marquerTouteNotificationCommeLue().url),
+            'Impossible de marquer les notifications comme lues.',
+        );
 
-            if (response.data.success) {
-                router.reload();
-            }
-        } catch (error) {
-        } finally {
-            setLoading(false);
-        }
-    };
+    const deleteNotification = (id: string) =>
+        executer(
+            () => axios.delete(deleteMethod(id).url),
+            'Impossible de supprimer la notification.',
+            id,
+        );
 
-    const marquerToutCommeLue = async () => {
-        try {
-            setLoading(true);
-
-            const response = await axios.put(
-                `notifications/marquer-tout-comme-lue`,
-            );
-
-            if (response.data.success) {
-                router.reload();
-            }
-        } catch (error) {
-        } finally {
-            setLoading(true);
-        }
-    };
-
-    const deleteNotification = async (id: string) => {
-        try {
-            setLoading(true);
-
-            const response = await axios.delete(`notifications/${id}/delete`);
-
-            if (response.data.success) {
-                toast.success(response.data.message);
-                router.reload();
-            }
-        } catch (error) {
-        } finally {
-            setLoading(true);
-        }
-    };
-
-    const clearNotification = async () => {
-        try {
-            setLoading(true);
-
-            const response = await axios.delete(`notifications/clear`);
-
-            if (response.data.success) {
-                toast.success(response.data.message);
-                router.reload();
-            }
-        } catch (error) {
-        } finally {
-            setLoading(true);
-        }
-    };
+    const clearNotification = () =>
+        executer(
+            () => axios.delete(clear().url),
+            'Impossible de vider les notifications.',
+        );
 
     return {
         getDernieresNotifications,
@@ -102,6 +98,7 @@ export default function useNotification() {
         marquerToutCommeLue,
         deleteNotification,
         clearNotification,
-        loading
+        loading,
+        enCours,
     };
 }
