@@ -1,26 +1,5 @@
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import AppLayout from '@/layouts/app-layout';
-import { Head, Link, usePage } from '@inertiajs/react';
-import {
-    ArrowRight,
-    BookOpen,
-    GraduationCap,
-    Layers,
-    ReceiptText,
-    UserPlus,
-    Users,
-    Users2,
-} from 'lucide-react';
-
-import StatCard from '@/components/dashboard/StatCardDashboard';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import {
     Table,
     TableBody,
@@ -32,6 +11,7 @@ import {
 import DashbaordPedagogie from '@/features/dashboard/components/DashbaordPedagogie';
 import DashbaordScolarite from '@/features/dashboard/components/DashbaordScolarite';
 import DashboardAdmin from '@/features/dashboard/components/DashboardAdmin';
+import StatCardDashboard from '@/features/dashboard/components/StatCardDashboard';
 import {
     RepartitionNiveau,
     StatFinanciere,
@@ -40,7 +20,20 @@ import {
 import { Evaluation } from '@/features/evaluations/types/evaluation.types';
 import { Inscription } from '@/features/inscription/types/inscription.types';
 import { Paiement } from '@/features/paiement/types/paiement.types';
+import AppLayout from '@/layouts/app-layout';
+import { evaluations } from '@/routes';
+import { create as inscriptionsCreate } from '@/routes/inscriptions';
 import { Annee, Auth } from '@/types';
+import { Head, Link, usePage } from '@inertiajs/react';
+import {
+    ClipboardList,
+    GraduationCap,
+    Layers,
+    Network,
+    Presentation,
+    UserCheck,
+    UserPlus,
+} from 'lucide-react';
 
 interface DashboardProps {
     anneeActive: Annee;
@@ -54,6 +47,17 @@ interface DashboardProps {
     [key: string]: unknown;
 }
 
+// Teintes des carrés d'icône (couleurs de la charte)
+const ICONE_PRIMAIRE = 'bg-primary/10 text-primary';
+const ICONE_INFO =
+    'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400';
+const ICONE_ACCENT =
+    'bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300';
+const ICONE_SUCCES =
+    'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400';
+
+const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+
 export default function Dashboard() {
     const {
         anneeActive,
@@ -66,343 +70,221 @@ export default function Dashboard() {
         dernieres_evaluations,
     } = usePage<DashboardProps>().props;
 
-    const taux = stats_financiere.tauxRecouvrement;
+    const aLeRole = (nom: string) =>
+        auth.user.roles?.some((role) => role.name === nom) ?? false;
 
-    const isAdmin = auth.user.roles?.some(
-        (role) => role.name === 'Administrateur',
-    );
+    const isAdmin = aLeRole('Administrateur');
+    const isComptable = aLeRole('Comptable');
+    const isSecretaireScolarite = aLeRole('Secrétaire de scolarité');
+    const isInspecteurPedagogique = aLeRole('Inspecteur pedagogique');
 
-    const isSecretaireScolarite = auth.user.roles?.some(
-        (role) => role.name === 'Secrétaire de scolarité',
-    );
-
-    const isInspecteurPedagogique = auth.user.roles?.some(
-        (role) => role.name === 'Inspecteur pedagogique',
-    );
-
-    const isComptable = auth.user.roles?.some(
-        (role) => role.name === 'Comptable',
-    );
+    const voitFinances = isAdmin || isComptable;
+    const voitScolarite = !voitFinances && isSecretaireScolarite;
+    const peutInscrire = isAdmin || isComptable || isSecretaireScolarite;
 
     return (
         <AppLayout>
             <Head title="Tableau de bord" />
 
-            <div className="space-y-8 p-4 sm:p-6 lg:p-8">
-                {/*Header*/}
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8">
+                {/* Titre & action principale */}
+                <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                        <h1 className="text-2xl font-bold tracking-tight text-chart-3 sm:text-3xl dark:text-foreground">
                             Tableau de bord
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Vue d'ensemble de l'année académique{' '}
-                            <Badge
-                                variant="secondary"
-                                className="font-semibold"
-                            >
-                                {anneeActive.libelle}
-                            </Badge>
+                            Vue d'ensemble de l'année {anneeActive.libelle}
                         </p>
                     </div>
 
-                    {isAdmin && (
-                        <Button size="sm" asChild>
-                            <Link href="/inscriptions">
-                                <UserPlus className="mr-2 h-4 w-4" />
+                    {peutInscrire && (
+                        <Button asChild>
+                            <Link href={inscriptionsCreate()}>
+                                <UserPlus aria-hidden="true" />
                                 Inscrire un étudiant
                             </Link>
                         </Button>
                     )}
                 </div>
 
-                {isAdmin && (
-                    <>
-                        {/* ── Key Metrics Grid ────────────────────────────────────────── */}
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            <StatCard
-                                label="Alumnis"
-                                value={stats_globales.totalEtudiants}
-                                sub="Fichier général"
-                                icon={Users}
-                                color="text-blue-600"
-                                bg="bg-blue-50 dark:bg-blue-950/40"
-                            />
-                            <StatCard
-                                label="Inscriptions"
-                                value={stats_globales.totalInscriptions}
-                                sub={anneeActive.libelle}
-                                icon={GraduationCap}
-                                color="text-violet-600"
-                                bg="bg-violet-50 dark:bg-violet-950/40"
-                            />
-                            <StatCard
-                                label="Enseignants"
-                                value={stats_globales.totalEnseignants}
-                                icon={BookOpen}
-                                color="text-cyan-600"
-                                bg="bg-cyan-50 dark:bg-cyan-950/40"
-                            />
-                            <StatCard
-                                label="Filières actives"
-                                value={stats_globales.totalFilieres}
-                                icon={ReceiptText}
-                                color="text-slate-600"
-                                bg="bg-slate-100 dark:bg-slate-800/50"
-                            />
-                        </div>
-
-                        <DashboardAdmin
-                            anneeActive={anneeActive.libelle}
-                            taux={taux}
-                            stats_financiere={stats_financiere}
-                            repartitionNiveaux={repartitionNiveaux}
-                            dernieres_inscriptions={dernieres_inscriptions}
-                            derniers_paiements={derniers_paiements}
+                {/* Indicateurs clés (administration, comptabilité, scolarité) */}
+                {(voitFinances || voitScolarite) && (
+                    <section
+                        aria-label="Indicateurs clés"
+                        className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
+                    >
+                        <StatCardDashboard
+                            label="Alumnis"
+                            value={stats_globales.totalEtudiants}
+                            sub="Fichier général"
+                            icon={GraduationCap}
+                            iconClassName={ICONE_PRIMAIRE}
                         />
-                    </>
+                        <StatCardDashboard
+                            label="Inscriptions"
+                            value={stats_globales.totalInscriptions}
+                            sub={anneeActive.libelle}
+                            icon={UserCheck}
+                            iconClassName={ICONE_INFO}
+                        />
+                        <StatCardDashboard
+                            label="Enseignants"
+                            value={stats_globales.totalEnseignants}
+                            sub="Tous les enseignants"
+                            icon={Presentation}
+                            iconClassName={ICONE_ACCENT}
+                        />
+                        <StatCardDashboard
+                            label="Filières actives"
+                            value={stats_globales.totalFilieres}
+                            sub={pluriel(stats_globales.totalClasses, 'classe')}
+                            icon={Network}
+                            iconClassName={ICONE_SUCCES}
+                        />
+                    </section>
                 )}
 
-                {isComptable && (
-                    <>
-                        {/* ── Key Metrics Grid ────────────────────────────────────────── */}
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            <StatCard
-                                label="Alumnis"
-                                value={stats_globales.totalEtudiants}
-                                sub="Fichier général"
-                                icon={Users}
-                                color="text-blue-600"
-                                bg="bg-blue-50 dark:bg-blue-950/40"
-                            />
-                            <StatCard
-                                label="Inscriptions"
-                                value={stats_globales.totalInscriptions}
-                                sub={anneeActive.libelle}
-                                icon={GraduationCap}
-                                color="text-violet-600"
-                                bg="bg-violet-50 dark:bg-violet-950/40"
-                            />
-                            <StatCard
-                                label="Enseignants"
-                                value={stats_globales.totalEnseignants}
-                                icon={BookOpen}
-                                color="text-cyan-600"
-                                bg="bg-cyan-50 dark:bg-cyan-950/40"
-                            />
-                            <StatCard
-                                label="Filières actives"
-                                value={stats_globales.totalFilieres}
-                                icon={ReceiptText}
-                                color="text-slate-600"
-                                bg="bg-slate-100 dark:bg-slate-800/50"
-                            />
-                        </div>
-
-                        <DashboardAdmin
-                            anneeActive={anneeActive.libelle}
-                            taux={taux}
-                            stats_financiere={stats_financiere}
-                            repartitionNiveaux={repartitionNiveaux}
-                            dernieres_inscriptions={dernieres_inscriptions}
-                            derniers_paiements={derniers_paiements}
-                        />
-                    </>
+                {voitFinances && (
+                    <DashboardAdmin
+                        anneeActive={anneeActive.libelle}
+                        taux={stats_financiere.tauxRecouvrement}
+                        stats_financiere={stats_financiere}
+                        repartitionNiveaux={repartitionNiveaux}
+                        dernieres_inscriptions={dernieres_inscriptions}
+                        derniers_paiements={derniers_paiements}
+                    />
                 )}
 
-                {isSecretaireScolarite && (
-                    <>
-                        {/* ── Key Metrics Grid ────────────────────────────────────────── */}
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            <StatCard
-                                label="Alumnis"
-                                value={stats_globales.totalEtudiants}
-                                sub="Fichier général"
-                                icon={Users}
-                                color="text-blue-600"
-                                bg="bg-blue-50 dark:bg-blue-950/40"
-                            />
-                            <StatCard
-                                label="Inscriptions"
-                                value={stats_globales.totalInscriptions}
-                                sub={anneeActive.libelle}
-                                icon={GraduationCap}
-                                color="text-violet-600"
-                                bg="bg-violet-50 dark:bg-violet-950/40"
-                            />
-                            <StatCard
-                                label="Enseignants"
-                                value={stats_globales.totalEnseignants}
-                                icon={BookOpen}
-                                color="text-cyan-600"
-                                bg="bg-cyan-50 dark:bg-cyan-950/40"
-                            />
-                            <StatCard
-                                label="Filières actives"
-                                value={stats_globales.totalFilieres}
-                                icon={ReceiptText}
-                                color="text-slate-600"
-                                bg="bg-slate-100 dark:bg-slate-800/50"
-                            />
-                        </div>
-
-                        <DashbaordScolarite
-                            anneeActive={anneeActive.libelle}
-                            repartitionNiveaux={repartitionNiveaux}
-                            dernieres_inscriptions={dernieres_inscriptions}
-                        />
-                    </>
+                {voitScolarite && (
+                    <DashbaordScolarite
+                        repartitionNiveaux={repartitionNiveaux}
+                        dernieres_inscriptions={dernieres_inscriptions}
+                    />
                 )}
 
                 {isInspecteurPedagogique && (
                     <>
-                        {/* ── Key Metrics Grid ────────────────────────────────────────── */}
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                            <StatCard
+                        <section
+                            aria-label="Indicateurs pédagogiques"
+                            className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+                        >
+                            <StatCardDashboard
                                 label="Classes"
                                 value={stats_globales.totalClasses}
                                 icon={GraduationCap}
-                                color="text-blue-600"
-                                bg="bg-blue-50 dark:bg-blue-950/40"
+                                iconClassName={ICONE_PRIMAIRE}
                             />
-                            <StatCard
+                            <StatCardDashboard
                                 label="Filières"
                                 value={stats_globales.totalFilieres}
                                 icon={Layers}
-                                color="text-violet-600"
-                                bg="bg-violet-50 dark:bg-violet-950/40"
+                                iconClassName={ICONE_SUCCES}
                             />
-                            <StatCard
+                            <StatCardDashboard
                                 label="Enseignants"
                                 value={stats_globales.totalEnseignants}
-                                icon={Users2}
-                                color="text-green-600"
-                                bg="bg-green-50 dark:bg-green-950/40"
+                                icon={Presentation}
+                                iconClassName={ICONE_ACCENT}
                             />
-                            {/* <StatCard
-                                label="Evaluations reçues"
-                                value={stats_globales.totalEvaluationRecues}
-                                icon={ClipboardList}
-                                color="text-pink-600"
-                                bg="bg-pink-100 dark:bg-pink-800/50"
-                            /> */}
-                        </div>
+                        </section>
 
                         <DashbaordPedagogie
-                            anneeActive={anneeActive.libelle}
                             repartitionNiveaux={repartitionNiveaux}
                         />
 
-                        <Card className="col-span-12 md:col-span-8">
-                            <CardHeader>
-                                <CardTitle className="flex items-center justify-between">
-                                    <span>Dernières évaluations reçues</span>
+                        <Card className="gap-4 p-6 shadow-sm">
+                            <div className="flex items-center justify-between gap-3">
+                                <div>
+                                    <h2 className="text-lg font-semibold text-foreground">
+                                        Dernières évaluations reçues
+                                    </h2>
+                                    <p className="text-sm text-muted-foreground">
+                                        Les 5 dernières évaluations que vous
+                                        avez reçues
+                                    </p>
+                                </div>
+                                <Link
+                                    href={evaluations()}
+                                    className="text-sm font-medium text-primary hover:underline"
+                                >
+                                    Tout voir
+                                </Link>
+                            </div>
 
-                                    <Link href="/evaluations">
-                                        <Button variant={'ghost'}>
-                                            Voir plus <ArrowRight />
-                                        </Button>
-                                    </Link>
-                                </CardTitle>
+                            <Table>
+                                <TableHeader>
+                                    <TableRow className="bg-muted hover:bg-muted">
+                                        <TableHead>Titre</TableHead>
+                                        <TableHead>Type</TableHead>
+                                        <TableHead>Date</TableHead>
+                                        <TableHead>Note maximale</TableHead>
+                                        <TableHead>Coefficient</TableHead>
+                                        <TableHead>Matière</TableHead>
+                                        <TableHead>Période</TableHead>
+                                    </TableRow>
+                                </TableHeader>
 
-                                <CardDescription>
-                                    Liste des 5 dernières évaluations que vous
-                                    avez reçu
-                                </CardDescription>
-                            </CardHeader>
-
-                            <CardContent>
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow className="bg-muted/40">
-                                            <TableHead>Titre</TableHead>
-                                            <TableHead>Type</TableHead>
-                                            <TableHead>Date</TableHead>
-                                            <TableHead>Note maximale</TableHead>
-                                            <TableHead>Coefficient</TableHead>
-                                            <TableHead>Matière</TableHead>
-                                            <TableHead>Période</TableHead>
+                                <TableBody>
+                                    {dernieres_evaluations.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell
+                                                colSpan={7}
+                                                className="h-40 text-center"
+                                            >
+                                                <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                                                    <ClipboardList
+                                                        className="size-10 opacity-20"
+                                                        aria-hidden="true"
+                                                    />
+                                                    <p className="text-sm">
+                                                        Aucune évaluation
+                                                        trouvée.
+                                                    </p>
+                                                </div>
+                                            </TableCell>
                                         </TableRow>
-                                    </TableHeader>
-
-                                    <TableBody>
-                                        {dernieres_evaluations.length === 0 ? (
-                                            <TableRow>
-                                                <TableCell
-                                                    colSpan={7}
-                                                    className="h-48 text-center"
-                                                >
-                                                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                                                        <GraduationCap className="h-10 w-10 opacity-20" />
-                                                        <p className="text-sm">
-                                                            Aucune evaluation
-                                                            trouvée.
-                                                        </p>
-                                                    </div>
-                                                </TableCell>
-                                            </TableRow>
-                                        ) : (
-                                            dernieres_evaluations.map(
-                                                (evaluation) => {
-                                                    return (
-                                                        <TableRow
-                                                            key={evaluation.id}
-                                                            className="group"
-                                                        >
-                                                            <TableCell className="space-x-1">
-                                                                {
-                                                                    evaluation.titre
-                                                                }
-                                                            </TableCell>
-
-                                                            <TableCell>
-                                                                {
-                                                                    evaluation.type
-                                                                }
-                                                            </TableCell>
-
-                                                            <TableCell>
-                                                                {
-                                                                    evaluation.date
-                                                                }
-                                                            </TableCell>
-
-                                                            <TableCell>
-                                                                {
-                                                                    evaluation.note_maximale
-                                                                }
-                                                            </TableCell>
-
-                                                            <TableCell>
-                                                                {
-                                                                    evaluation.coefficient
-                                                                }
-                                                            </TableCell>
-
-                                                            <TableCell>
-                                                                {
-                                                                    evaluation
-                                                                        .enseignement
-                                                                        .cours
-                                                                        .nom
-                                                                }
-                                                            </TableCell>
-
-                                                            <TableCell>
-                                                                {
-                                                                    evaluation
-                                                                        .periode_academique
-                                                                        .libelle
-                                                                }
-                                                            </TableCell>
-                                                        </TableRow>
-                                                    );
-                                                },
-                                            )
-                                        )}
-                                    </TableBody>
-                                </Table>
-                            </CardContent>
+                                    ) : (
+                                        dernieres_evaluations.map(
+                                            (evaluation) => (
+                                                <TableRow key={evaluation.id}>
+                                                    <TableCell className="font-medium">
+                                                        {evaluation.titre}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {evaluation.type}
+                                                    </TableCell>
+                                                    <TableCell className="tabular-nums">
+                                                        {evaluation.date}
+                                                    </TableCell>
+                                                    <TableCell className="tabular-nums">
+                                                        {
+                                                            evaluation.note_maximale
+                                                        }
+                                                    </TableCell>
+                                                    <TableCell className="tabular-nums">
+                                                        {evaluation.coefficient}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {
+                                                            evaluation
+                                                                .enseignement
+                                                                .cours.nom
+                                                        }
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {
+                                                            evaluation
+                                                                .periode_academique
+                                                                .libelle
+                                                        }
+                                                    </TableCell>
+                                                </TableRow>
+                                            ),
+                                        )
+                                    )}
+                                </TableBody>
+                            </Table>
                         </Card>
                     </>
                 )}

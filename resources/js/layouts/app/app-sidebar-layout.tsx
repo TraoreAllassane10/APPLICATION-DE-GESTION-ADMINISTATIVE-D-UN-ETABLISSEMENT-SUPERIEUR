@@ -21,6 +21,13 @@ export default function AppSidebarLayout({
 
     const { channel } = useEchoModel(`App.Models.User`, user.id);
 
+    const { derniereNotifications, getDernieresNotifications } =
+        useNotification();
+
+    const notificationsNonLues = derniereNotifications.filter(
+        (notification) => !notification.read_at,
+    ).length;
+
     useEffect(() => {
         const currentChannel = channel();
         if (!currentChannel) return;
@@ -34,12 +41,14 @@ export default function AppSidebarLayout({
                                 t.visible
                                     ? 'animate-in slide-in-from-top-5 fade-in'
                                     : 'animate-out slide-out-to-top-5 fade-out'
-                            } pointer-events-auto w-full max-w-md rounded-xl border border-l-4 border-border border-l-primary bg-card p-4 shadow-lg transition-all duration-200`}
+                            } pointer-events-auto w-full max-w-md rounded-lg border border-border bg-card px-4 py-3 shadow-md`}
+                            role="status"
+                            aria-live="polite"
                         >
                             <div className="flex items-start gap-3">
                                 {/* Icône enveloppée dans une pastille de couleur */}
-                                <div className="mt-0.5 shrink-0 rounded-lg bg-primary/10 p-2 text-primary">
-                                    <User2 className="h-5 w-5" />
+                                <div className="mt-0.5 shrink-0 rounded-md bg-primary/10 p-2 text-primary">
+                                    <User2 className="size-5" aria-hidden />
                                 </div>
 
                                 {/* Contenu textuel */}
@@ -54,16 +63,21 @@ export default function AppSidebarLayout({
 
                                 {/* Bouton pour fermer le toast manuellement */}
                                 <button
+                                    type="button"
                                     onClick={() => toast.dismiss(t.id)}
-                                    className="shrink-0 rounded-lg p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                                    aria-label="Fermer la notification"
+                                    className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors duration-150 ease-out hover:bg-accent hover:text-foreground"
                                 >
-                                    <X className="h-4 w-4" />
+                                    <X className="size-4" aria-hidden />
                                 </button>
                             </div>
                         </div>
                     ),
                     { duration: 5000 },
                 );
+
+                // Met à jour la cloche et le compteur du menu
+                getDernieresNotifications();
             },
         );
 
@@ -73,9 +87,6 @@ export default function AppSidebarLayout({
             );
         };
     }, [channel]);
-
-    const { derniereNotifications, getDernieresNotifications } =
-        useNotification();
 
     useEffect(() => {
         async function loadNotifications() {
@@ -87,13 +98,16 @@ export default function AppSidebarLayout({
 
     return (
         <AppShell variant="sidebar">
-            <AppSidebar />
-            <AppContent
-                variant="sidebar"
-                className="overflow-x-hidden bg-gray-50"
-            >
-                <AppSidebarHeader breadcrumbs={breadcrumbs} notifications={derniereNotifications} />
-                {children}
+            <AppSidebar notificationsNonLues={notificationsNonLues} />
+            <AppContent variant="sidebar" className="min-w-0 overflow-x-hidden">
+                <AppSidebarHeader
+                    breadcrumbs={breadcrumbs}
+                    notifications={derniereNotifications}
+                />
+                {/* Zone de contenu : fond surface, largeur maximale 1440px */}
+                <div className="mx-auto w-full max-w-[1440px] flex-1">
+                    {children}
+                </div>
             </AppContent>
         </AppShell>
     );

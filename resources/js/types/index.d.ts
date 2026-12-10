@@ -59,6 +59,9 @@ export interface Meta {
     current_page: number;
     from: number;
     last_page: number;
+    to?: number;
+    total?: number;
+    per_page?: number;
     links: {
         active: boolean;
         label: string;

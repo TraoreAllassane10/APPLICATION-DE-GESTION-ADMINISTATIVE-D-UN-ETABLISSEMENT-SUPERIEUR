@@ -1,5 +1,4 @@
 import Logo from '@/assets/logo.jpg';
-import AppLogoIcon from '@/components/app-logo-icon';
 import { home } from '@/routes';
 import { Link } from '@inertiajs/react';
 import { type PropsWithChildren } from 'react';
@@ -15,60 +14,117 @@ export default function AuthSplitLayout({
     description,
 }: PropsWithChildren<AuthLayoutProps>) {
     return (
-        <div className="relative grid h-dvh flex-col items-center justify-center px-8 sm:px-0 lg:max-w-none lg:grid-cols-2 lg:px-0">
-            {/* Section Gauche : Dégradé Rouge avec Contenu */}
-            <div className="relative hidden h-full flex-col justify-between overflow-hidden bg-gradient-to-br from-red-700 via-red-600 to-red-500 p-10 text-white lg:flex dark:border-r">
-                {/* Motif décoratif en filigrane en arrière-plan */}
-                <div className="absolute -right-16 -top-16 h-96 w-96 rounded-full bg-red-600/20 blur-3xl" />
-                <div className="absolute -bottom-20 -left-20 h-96 w-96 rounded-full bg-rose-500/15 blur-3xl" />
-
-                {/* En-tête / Logo */}
-                <Link
-                    href={home()}
-                    className="relative z-20 flex items-center text-lg font-semibold tracking-wide"
-                >
-                    <img src={Logo} alt="Logo" className="mr-3 size-16 rounded-full object-cover shadow-md ring-2 ring-white/20" />
-                    <span>INEC DALOA</span>
+        <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-2">
+            {/* Panneau gauche : identité de l'institut */}
+            <section className="hidden flex-col justify-between bg-chart-3 p-12 text-white lg:flex">
+                <Link href={home()} className="flex items-center gap-4">
+                    <img
+                        src={Logo}
+                        alt="Logo INEC Daloa"
+                        className="size-14 rounded-full object-cover ring-2 ring-white/20"
+                    />
+                    <div>
+                        <p className="text-xl font-semibold">INEC Daloa</p>
+                        <p className="text-sm text-[#94ACD3]">
+                            Institut National d'Intelligence Numérique,
+                            Économique et Commerciale
+                        </p>
+                    </div>
                 </Link>
 
-                {/* Contenu textuel central */}
-                <div className="relative z-20 my-auto max-w-xl space-y-4">
-                    <span className="inline-block rounded-full bg-red-200/20 px-3 py-1 text-xs font-medium text-red-200 backdrop-blur-sm">
-                        Institut National d'Intelligence Numérique, Economique et Commerciale
-                    </span>
-                    <h1 className="text-4xl font-extrabold tracking-tight leading-snug">
-                        Application de gestion administrative
-                    </h1>
-                    <p className="text-base text-red-100/80 leading-relaxed">
-                        Plateforme centralisée pour la gestion des étudiants, la gestion des inscriptions et le suivi académique de l'INEC SA.
-                    </p>
-                </div>
-
-                {/* Pied de page / Branding */}
-                <div className="relative z-20 flex items-center justify-between border-t border-white/10 pt-6 text-xs text-red-200/70">
-                    <p>© {new Date().getFullYear()} INEC SA. Tous droits réservés.</p>
-                    <p>Scolarité & Administration & Pedagogie</p>
-                </div>
-            </div>
-
-            {/* Section Droite : Formulaire */}
-            <div className="w-full lg:p-8">
-                <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
-                    <Link
-                        href={home()}
-                        className="relative z-20 flex items-center justify-center lg:hidden"
+                <div className="my-auto flex max-w-lg flex-col items-start gap-8 py-12">
+                    <svg
+                        viewBox="0 0 280 180"
+                        className="h-auto w-64"
+                        fill="none"
+                        aria-hidden="true"
                     >
-                        <AppLogoIcon className="h-10 fill-current text-black sm:h-12" />
-                    </Link>
-                    <div className="flex flex-col items-start gap-2 text-left sm:items-center sm:text-center">
-                        <h1 className="text-xl font-medium">{title}</h1>
-                        <p className="text-sm text-balance text-muted-foreground">
-                            {description}
+                        <rect
+                            x="16"
+                            y="20"
+                            width="248"
+                            height="140"
+                            rx="12"
+                            stroke="#94ACD3"
+                            strokeWidth="1.5"
+                            strokeOpacity="0.35"
+                        />
+                        <circle
+                            cx="140"
+                            cy="90"
+                            r="46"
+                            stroke="#F29F05"
+                            strokeWidth="2"
+                            strokeOpacity="0.85"
+                        />
+                        <ellipse
+                            cx="140"
+                            cy="90"
+                            rx="22"
+                            ry="46"
+                            stroke="#94ACD3"
+                            strokeWidth="1.5"
+                            strokeOpacity="0.6"
+                        />
+                        <line
+                            x1="94"
+                            y1="90"
+                            x2="186"
+                            y2="90"
+                            stroke="#94ACD3"
+                            strokeWidth="1.5"
+                            strokeOpacity="0.6"
+                        />
+                        <circle cx="176" cy="58" r="6" fill="#B3121F" />
+                    </svg>
+
+                    <div className="flex flex-col gap-3">
+                        <h1 className="text-4xl leading-tight font-bold tracking-tight text-balance">
+                            Votre connexion au monde de l'intelligence
+                        </h1>
+                        <p className="text-base text-pretty text-[#94ACD3]">
+                            Plateforme de gestion académique, administrative et
+                            financière de INEC DALOA.
                         </p>
+                    </div>
+                </div>
+
+                <p className="text-sm text-[#94ACD3]">
+                    © {new Date().getFullYear()} INEC Daloa — Espace de gestion
+                    interne
+                </p>
+            </section>
+
+            {/* Panneau droit : formulaire */}
+            <section className="flex flex-col items-center justify-center gap-6 bg-muted p-6 sm:p-12">
+                <Link
+                    href={home()}
+                    className="flex items-center gap-3 lg:hidden"
+                >
+                    <img
+                        src={Logo}
+                        alt="Logo INEC Daloa"
+                        className="size-12 rounded-full object-cover"
+                    />
+                    <span className="text-lg font-semibold text-chart-3 dark:text-foreground">
+                        INEC Daloa
+                    </span>
+                </Link>
+
+                <div className="flex w-full max-w-md flex-col gap-8 rounded-xl border bg-card p-8 shadow-sm sm:p-10">
+                    <div>
+                        <h2 className="text-2xl font-bold tracking-tight text-chart-3 dark:text-foreground">
+                            {title}
+                        </h2>
+                        {description && (
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                {description}
+                            </p>
+                        )}
                     </div>
                     {children}
                 </div>
-            </div>
+            </section>
         </div>
     );
 }

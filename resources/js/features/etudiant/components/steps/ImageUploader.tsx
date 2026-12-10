@@ -1,6 +1,6 @@
 import { EtudiantFormData } from '@/types';
 import { ImagePlus, X } from 'lucide-react';
-import { ChangeEvent, useEffect, useState } from 'react';
+import { ChangeEvent, useEffect, useMemo } from 'react';
 
 interface ImageUploaderProps {
     data: EtudiantFormData;
@@ -8,26 +8,23 @@ interface ImageUploaderProps {
 }
 
 function ImageUploader({ data, setData }: ImageUploaderProps) {
-    const [preview, setPreview] = useState(
-        typeof data.photo === 'string' ? data.photo : null,
+    // URL temporaire pour un fichier choisi, libérée quand il change
+    const urlFichier = useMemo(
+        () =>
+            data.photo instanceof File ? URL.createObjectURL(data.photo) : null,
+        [data.photo],
     );
 
     useEffect(() => {
-        if (data.photo instanceof File) {
-            const url = URL.createObjectURL(data.photo);
-            setPreview(url);
+        return () => {
+            if (urlFichier) URL.revokeObjectURL(urlFichier);
+        };
+    }, [urlFichier]);
 
-            return () => URL.revokeObjectURL(url);
-        }
-
-    
-        if (typeof data.photo === 'string') {
-            setPreview(`/storage/${data.photo}`);
-        } else {
-            setPreview(null);
-        }
-
-    }, [data.photo]);
+    // Fichier choisi, sinon photo déjà enregistrée
+    const preview =
+        urlFichier ??
+        (typeof data.photo === 'string' ? `/storage/${data.photo}` : null);
 
     const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -44,23 +41,33 @@ function ImageUploader({ data, setData }: ImageUploaderProps) {
     };
 
     return (
-        <div className="flex items-center gap-5">
+        <div className="flex flex-col items-start gap-2">
             <div className="relative">
+                <input
+                    id="photo-etudiant"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleChange}
+                    aria-describedby="photo-etudiant-aide"
+                    className="peer sr-only"
+                />
                 <label
                     htmlFor="photo-etudiant"
-                    className="flex h-32 w-32 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-muted-foreground/30 bg-muted transition hover:border-primary"
+                    className="flex size-32 cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-full border-2 border-dashed border-input bg-muted/50 text-muted-foreground transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 hover:border-primary hover:bg-primary/10 hover:text-primary"
                 >
                     {preview ? (
                         <img
                             src={preview}
-                            alt="Photo de l'etudiant"
-                            className="h-full w-full object-cover"
+                            alt="Photo de l'étudiant"
+                            className="size-full object-cover"
                         />
                     ) : (
-                        <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                            <ImagePlus size={28} />
-                            <span className="text-xs">Ajouter une photo</span>
-                        </div>
+                        <>
+                            <ImagePlus className="size-6" aria-hidden="true" />
+                            <span className="text-xs font-medium">
+                                Ajouter une photo
+                            </span>
+                        </>
                     )}
                 </label>
 
@@ -68,26 +75,22 @@ function ImageUploader({ data, setData }: ImageUploaderProps) {
                     <button
                         type="button"
                         onClick={removeImage}
-                        className="absolute top-0 right-0 flex h-7 w-7 items-center justify-center rounded-full bg-destructive text-destructive-foreground  shadow"
+                        aria-label="Retirer la photo"
+                        className="absolute top-1 right-1 flex size-7 items-center justify-center rounded-full bg-destructive text-white shadow focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2 focus-visible:outline-none"
                     >
-                        <X size={14} />
+                        <X className="size-3.5" aria-hidden="true" />
                     </button>
                 )}
+            </div>
 
-                <input
-                    id="photo-etudiant"
-                    type="file"
-                    accept="image/*"
-                    onChange={handleChange}
-                    className="hidden"
-                />
-
-                <div>
-                    <p className="text-sm font-medium">Photo de l'étudiant</p>
-                    <p className="text-xs text-muted-foreground">
-                        Taille maximale : 2 Mo
-                    </p>
-                </div>
+            <div className="flex flex-col">
+                <span className="text-sm font-medium">Photo de l'étudiant</span>
+                <span
+                    id="photo-etudiant-aide"
+                    className="text-xs text-muted-foreground"
+                >
+                    Taille maximale : 2 Mo
+                </span>
             </div>
         </div>
     );

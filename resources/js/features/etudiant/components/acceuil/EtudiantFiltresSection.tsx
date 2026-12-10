@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -8,20 +9,35 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Search, X } from 'lucide-react';
+
+export type CleFiltre = 'search' | 'statut' | 'genre';
+
+export interface FiltresEtudiant {
+    search?: string;
+    statut?: string;
+    genre?: string;
+}
 
 interface EtudiantFiltresSectionProps {
     search: string;
-    onChangeSearch: React.Dispatch<React.SetStateAction<string>>;
+    onChangeSearch: (valeur: string) => void;
     filtreStatut: string;
-    onChangeFiltreStatut: React.Dispatch<React.SetStateAction<string>>;
+    onChangeFiltreStatut: (valeur: string) => void;
     filtreGenre: string;
-    onChangeFiltreGenre: React.Dispatch<React.SetStateAction<string>>;
-    hasFilters: string | boolean;
+    onChangeFiltreGenre: (valeur: string) => void;
     onSearch: () => void;
     reset: () => void;
-    totalEtudiant: number;
+    filtresAppliques: FiltresEtudiant;
+    onRetirerFiltre: (cle: CleFiltre) => void;
 }
+
+const LIBELLES: Record<CleFiltre, string> = {
+    search: 'Recherche',
+    statut: 'Statut',
+    genre: 'Genre',
+};
 
 const EtudiantFiltresSection = ({
     search,
@@ -30,79 +46,129 @@ const EtudiantFiltresSection = ({
     onChangeFiltreStatut,
     filtreGenre,
     onChangeFiltreGenre,
-    hasFilters,
     onSearch,
     reset,
-    totalEtudiant,
-} : EtudiantFiltresSectionProps) => {
+    filtresAppliques,
+    onRetirerFiltre,
+}: EtudiantFiltresSectionProps) => {
+    const actifs = (Object.keys(LIBELLES) as CleFiltre[])
+        .map((cle) => ({ cle, valeur: filtresAppliques[cle] }))
+        .filter(({ valeur }) => valeur && valeur !== 'all');
+
     return (
-        <Card className="shadow-sm">
-            <CardContent className="flex flex-wrap items-center gap-3 p-4">
-                <div className="relative min-w-[220px] flex-1">
-                    <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                        placeholder="Nom, Identifiant permanent..."
-                        value={search}
-                        onChange={(e) => onChangeSearch(e.target.value)}
-                        className="pl-9"
-                    />
+        <Card
+            role="search"
+            aria-label="Filtres de recherche"
+            className="gap-4 p-5 shadow-sm"
+        >
+            <form
+                className="grid grid-cols-1 items-end gap-4 md:grid-cols-12"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    onSearch();
+                }}
+            >
+                <div className="flex flex-col gap-1.5 md:col-span-5">
+                    <Label htmlFor="etudiant-recherche">Recherche</Label>
+                    <div className="relative">
+                        <Search
+                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                            aria-hidden="true"
+                        />
+                        <Input
+                            id="etudiant-recherche"
+                            type="search"
+                            placeholder="Nom, identifiant permanent…"
+                            value={search}
+                            onChange={(e) => onChangeSearch(e.target.value)}
+                            className="pl-9"
+                        />
+                    </div>
                 </div>
 
-                <Select
-                    value={filtreStatut}
-                    onValueChange={onChangeFiltreStatut}
-                >
-                    <SelectTrigger className="w-[150px]">
-                        <SelectValue placeholder="Statut" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">Tous statuts</SelectItem>
-                        <SelectItem value="Affecté">Affecté</SelectItem>
-                        <SelectItem value="Naff">Naff</SelectItem>
-                        <SelectItem value="Réaffecté">Réaffecté</SelectItem>
-                        <SelectItem value="Transfert">Transfert</SelectItem>
-                    </SelectContent>
-                </Select>
+                <div className="flex flex-col gap-1.5 md:col-span-2">
+                    <Label htmlFor="etudiant-statut">Statut</Label>
+                    <Select
+                        value={filtreStatut}
+                        onValueChange={onChangeFiltreStatut}
+                    >
+                        <SelectTrigger id="etudiant-statut" className="w-full">
+                            <SelectValue placeholder="Statut" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Tous statuts</SelectItem>
+                            <SelectItem value="Affecté">Affecté</SelectItem>
+                            <SelectItem value="Naff">Naff</SelectItem>
+                            <SelectItem value="Réaffecté">Réaffecté</SelectItem>
+                            <SelectItem value="Transfert">Transfert</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
 
-                <Select value={filtreGenre} onValueChange={onChangeFiltreGenre}>
-                    <SelectTrigger className="w-[140px]">
-                        <SelectValue placeholder="Genre" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">Tous genres</SelectItem>
-                        <SelectItem value="Masculin">Masculin</SelectItem>
-                        <SelectItem value="Féminin">Féminin</SelectItem>
-                    </SelectContent>
-                </Select>
+                <div className="flex flex-col gap-1.5 md:col-span-2">
+                    <Label htmlFor="etudiant-genre">Genre</Label>
+                    <Select
+                        value={filtreGenre}
+                        onValueChange={onChangeFiltreGenre}
+                    >
+                        <SelectTrigger id="etudiant-genre" className="w-full">
+                            <SelectValue placeholder="Genre" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Tous genres</SelectItem>
+                            <SelectItem value="Masculin">Masculin</SelectItem>
+                            <SelectItem value="Féminin">Féminin</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
 
-                {hasFilters && (
-                    <>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={onSearch}
-                            className="gap-1.5 text-muted-foreground"
-                        >
-                            <Search className="h-3.5 w-3.5" /> Rechercher
-                        </Button>
+                <div className="flex items-center justify-end gap-2 md:col-span-3">
+                    <Button type="button" variant="outline" onClick={reset}>
+                        Réinitialiser
+                    </Button>
+                    <Button
+                        type="submit"
+                        className="bg-chart-3 text-white hover:bg-chart-3/90 dark:bg-chart-4 dark:hover:bg-chart-4/90"
+                    >
+                        Rechercher
+                    </Button>
+                </div>
+            </form>
 
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={reset}
-                            className="gap-1.5 text-muted-foreground"
-                        >
-                            <X className="h-3.5 w-3.5" /> Réinitialiser
-                        </Button>
-                    </>
-                )}
-
-                <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
-                    <SlidersHorizontal className="h-3.5 w-3.5" />
-                    {totalEtudiant} résultat
-                    {totalEtudiant !== 1 ? 's' : ''}
-                </span>
-            </CardContent>
+            {actifs.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+                    <span className="text-sm font-medium text-muted-foreground">
+                        Filtres actifs :
+                    </span>
+                    {actifs.map(({ cle, valeur }) => {
+                        const texte = `${LIBELLES[cle]} : ${valeur}`;
+                        return (
+                            <span
+                                key={cle}
+                                className={cn(
+                                    'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium',
+                                    cle === 'statut'
+                                        ? 'bg-blue-50 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300'
+                                        : 'bg-muted text-foreground',
+                                )}
+                            >
+                                {texte}
+                                <button
+                                    type="button"
+                                    onClick={() => onRetirerFiltre(cle)}
+                                    aria-label={`Retirer le filtre ${texte}`}
+                                    className="inline-flex items-center justify-center rounded-full hover:opacity-75 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                >
+                                    <X
+                                        className="size-3.5"
+                                        aria-hidden="true"
+                                    />
+                                </button>
+                            </span>
+                        );
+                    })}
+                </div>
+            )}
         </Card>
     );
 };

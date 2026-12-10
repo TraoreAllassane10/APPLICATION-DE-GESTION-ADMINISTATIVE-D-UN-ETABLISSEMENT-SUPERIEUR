@@ -16,19 +16,28 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { cn } from '@/lib/utils';
+import { edit, show } from '@/routes/etudiants';
+import { formatDate } from '@/utils/date';
 import { Link } from '@inertiajs/react';
-import { ChevronDown, Folder, Pencil, Trash2, Users } from 'lucide-react';
+import {
+    Folder,
+    MoreHorizontal,
+    Pencil,
+    Trash2,
+    UserSearch,
+} from 'lucide-react';
 import { EtudiantData } from '../../types/etudiant.types';
 import Avatar from '../Avatar';
 import StatutBadge from '../StatutBadge';
 
 interface EtudiantTableauSectionProps {
     etudiants: EtudiantData;
-    hasFilters: string | boolean;
+    hasFilters: boolean;
     onRest: () => void;
     onChangeSelectedId: React.Dispatch<React.SetStateAction<string | null>>;
 }
+
+const nombre = new Intl.NumberFormat('fr-FR');
 
 const EtudiantTableauSection = ({
     etudiants,
@@ -36,110 +45,115 @@ const EtudiantTableauSection = ({
     onRest,
     onChangeSelectedId,
 }: EtudiantTableauSectionProps) => {
+    const { meta } = etudiants;
+
+    if (etudiants.data.length === 0) {
+        return (
+            <Card className="items-center gap-4 p-10 text-center shadow-sm">
+                <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                    <UserSearch className="size-6" aria-hidden="true" />
+                </div>
+                <div className="flex max-w-md flex-col gap-1">
+                    <h2 className="text-lg font-semibold">
+                        {hasFilters
+                            ? 'Aucun étudiant ne correspond à vos critères'
+                            : 'Aucun étudiant enregistré'}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                        {hasFilters
+                            ? 'Modifiez votre recherche ou réinitialisez les filtres actifs pour afficher la liste complète.'
+                            : 'Les étudiants enregistrés apparaîtront ici.'}
+                    </p>
+                </div>
+                {hasFilters && (
+                    <Button variant="outline" onClick={onRest}>
+                        Effacer les filtres
+                    </Button>
+                )}
+            </Card>
+        );
+    }
+
     return (
-        <Card className="overflow-hidden shadow-sm">
+        <Card className="gap-0 overflow-hidden py-0 shadow-sm">
             <Table>
                 <TableHeader>
-                    <TableRow className="bg-muted/40 hover:bg-muted/40">
-                        <TableHead>Étudiant</TableHead>
-                        <TableHead>IP</TableHead>
-                        <TableHead>Date de naissance</TableHead>
-                        <TableHead>Lieu de naissance</TableHead>
-                        <TableHead>Nationalité</TableHead>
-                        <TableHead>Statut</TableHead>
-                        <TableHead className="w-[80px]" />
+                    <TableRow className="bg-muted/60 hover:bg-muted/60">
+                        <TableHead className="px-5 py-3">Étudiant</TableHead>
+                        <TableHead className="px-5 py-3">
+                            Date de naissance
+                        </TableHead>
+                        <TableHead className="px-5 py-3">
+                            Lieu de naissance
+                        </TableHead>
+                        <TableHead className="px-5 py-3">Nationalité</TableHead>
+                        <TableHead className="px-5 py-3">Statut</TableHead>
+                        <TableHead className="px-5 py-3 text-right">
+                            Actions
+                        </TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {etudiants.data.length === 0 ? (
-                        <TableRow>
-                            <TableCell colSpan={7} className="h-48 text-center">
-                                <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                                    <Users className="h-10 w-10 opacity-20" />
-                                    <p className="text-sm">
-                                        Aucun étudiant ne correspond à vos
-                                        critères.
-                                    </p>
-                                    {hasFilters && (
-                                        <Button
-                                            variant="link"
-                                            size="sm"
-                                            onClick={onRest}
-                                        >
-                                            Effacer les filtres
-                                        </Button>
-                                    )}
-                                </div>
-                            </TableCell>
-                        </TableRow>
-                    ) : (
-                        etudiants.data.map((e) => (
-                            <TableRow key={e.ip} className="group">
-                                <TableCell>
-                                    <div className="flex items-center gap-2.5">
+                    {etudiants.data.map((e) => {
+                        const nomComplet = `${e.nom} ${e.prenom}`;
+                        return (
+                            <TableRow key={e.ip}>
+                                <TableCell className="px-5 py-3">
+                                    <div className="flex items-center gap-3">
                                         <Avatar
                                             photo={e.photo as string}
                                             prenom={e.prenom}
                                             nom={e.nom}
                                             genre={e.genre}
                                         />
-                                        <div>
-                                            <p className="text-sm leading-none font-semibold">
-                                                {e.civilite} {e.nom} {e.prenom}
+                                        <div className="min-w-0">
+                                            <p className="truncate text-sm font-semibold">
+                                                {e.civilite} {nomComplet}
                                             </p>
-                                            <p className="mt-0.5 text-xs text-muted-foreground">
-                                                {e.email ?? (
-                                                    <span className="italic">
-                                                        Pas d'email
-                                                    </span>
-                                                )}
-                                            </p>
+                                            {e.identifiant_permanent ? (
+                                                <p className="text-xs text-muted-foreground tabular-nums">
+                                                    {e.identifiant_permanent}
+                                                </p>
+                                            ) : (
+                                                <p className="text-xs font-medium text-destructive">
+                                                    Identifiant permanent requis
+                                                </p>
+                                            )}
                                         </div>
                                     </div>
                                 </TableCell>
 
-                                <TableCell>
-                                    <code
-                                        className={cn(
-                                            'rounded px-1.5 py-0.5 font-mono text-xs',
-                                            e.identifiant_permanent
-                                                ? 'bg-muted'
-                                                : 'bg-destructive/70 text-white',
-                                        )}
-                                    >
-                                        {e.identifiant_permanent ??
-                                            'Identifant permanent requis'}
-                                    </code>
+                                <TableCell className="px-5 py-3 text-sm tabular-nums">
+                                    {e.date_naissance
+                                        ? formatDate(new Date(e.date_naissance))
+                                        : '—'}
                                 </TableCell>
 
-                                <TableCell className="text-sm text-muted-foreground tabular-nums">
-                                    {new Date(
-                                        e.date_naissance,
-                                    ).toLocaleDateString('fr-FR')}
+                                <TableCell className="px-5 py-3 text-sm">
+                                    {e.lieu_naissance || '—'}
                                 </TableCell>
 
-                                <TableCell className="text-sm">
-                                    {e.lieu_naissance}
+                                <TableCell className="px-5 py-3 text-sm">
+                                    {e.nationnalite || '—'}
                                 </TableCell>
 
-                                <TableCell className="text-sm">
-                                    {e.nationnalite}
-                                </TableCell>
-
-                                <TableCell>
+                                <TableCell className="px-5 py-3">
                                     <StatutBadge statut={e.statut} />
                                 </TableCell>
 
-                                <TableCell>
+                                <TableCell className="px-5 py-3 text-right">
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
                                             <Button
                                                 variant="ghost"
-                                                size="sm"
-                                                className="h-8 gap-1 opacity-0 transition-opacity group-hover:opacity-100"
+                                                size="icon"
+                                                className="size-8 text-muted-foreground"
+                                                aria-label={`Actions pour ${nomComplet}`}
                                             >
-                                                Actions{' '}
-                                                <ChevronDown className="h-3 w-3" />
+                                                <MoreHorizontal
+                                                    className="size-4"
+                                                    aria-hidden="true"
+                                                />
                                             </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent
@@ -148,42 +162,50 @@ const EtudiantTableauSection = ({
                                         >
                                             <DropdownMenuItem asChild>
                                                 <Link
-                                                    href={`/etudiants/${e.ip}/show`}
+                                                    href={show(e.ip)}
                                                     className="flex cursor-pointer items-center gap-2"
                                                 >
-                                                    <Folder className="h-4 w-4" />{' '}
+                                                    <Folder className="size-4" />
                                                     Dossier
                                                 </Link>
                                             </DropdownMenuItem>
                                             <DropdownMenuItem asChild>
                                                 <Link
-                                                    href={`/etudiants/${e.ip}/edit`}
+                                                    href={edit(e.ip)}
                                                     className="flex cursor-pointer items-center gap-2"
                                                 >
-                                                    <Pencil className="h-4 w-4" />{' '}
+                                                    <Pencil className="size-4" />
                                                     Modifier
                                                 </Link>
                                             </DropdownMenuItem>
                                             <DropdownMenuSeparator />
                                             <DropdownMenuItem
+                                                variant="destructive"
                                                 onClick={() =>
                                                     onChangeSelectedId(e.ip)
                                                 }
-                                                className="flex cursor-pointer items-center gap-2 text-destructive focus:text-destructive"
+                                                className="flex cursor-pointer items-center gap-2"
                                             >
-                                                <Trash2 className="h-4 w-4" />{' '}
+                                                <Trash2 className="size-4" />
                                                 Supprimer
                                             </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 </TableCell>
                             </TableRow>
-                        ))
-                    )}
+                        );
+                    })}
                 </TableBody>
-
-                <PaginationLinks links={etudiants.meta.links} />
             </Table>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3">
+                <p className="text-sm text-muted-foreground tabular-nums">
+                    {meta.total !== undefined && meta.to !== undefined
+                        ? `Affichage de ${nombre.format(meta.from)} à ${nombre.format(meta.to)} sur ${nombre.format(meta.total)}`
+                        : `${etudiants.data.length} étudiant${etudiants.data.length > 1 ? 's' : ''}`}
+                </p>
+                <PaginationLinks links={meta.links} />
+            </div>
         </Card>
     );
 };
