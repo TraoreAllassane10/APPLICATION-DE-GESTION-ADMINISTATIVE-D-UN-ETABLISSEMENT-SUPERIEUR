@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card';
 import useEnseignement from '@/features/enseignement/hooks/useEnseignement';
 import { Enseignement } from '@/features/enseignement/types/enseignement.types';
 import MoyenneFilterSection from '@/features/moyenne/components/MoyenneFilterSection';
@@ -24,7 +25,8 @@ interface MoyenneProps {
 export default function Index() {
     const { niveaux, periodes } = usePage<MoyenneProps>().props;
 
-    const [selectedEnseignementId, setSelectedEnseignementId] = useState<string>('');
+    const [selectedEnseignementId, setSelectedEnseignementId] =
+        useState<string>('');
     const [selectedClasseId, setSelectedClasseId] = useState<string>('');
     const [selectedPeriodeId, setSelectedPeriodeId] = useState<string>('');
     const [enseignements, setEnseignements] = useState<Enseignement[]>([]);
@@ -78,7 +80,7 @@ export default function Index() {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Notes & Moyennes" />
 
-            <div className="space-y-6 p-6">
+            <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 p-6 lg:p-8">
                 <MoyenneHeaderSection />
 
                 <MoyenneFilterSection
@@ -94,19 +96,26 @@ export default function Index() {
                 />
 
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-20 text-center text-muted-foreground">
-                        <Loader className="h-10 w-10 animate-spin" />
-                    </div>
+                    <Card
+                        role="status"
+                        aria-label="Chargement des moyennes"
+                        className="flex items-center justify-center rounded-lg py-20 shadow-sm"
+                    >
+                        <Loader className="size-8 animate-spin text-muted-foreground" />
+                    </Card>
                 ) : moyennes.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-20 text-center text-muted-foreground">
-                        <BookOpen className="mb-3 h-12 w-12 opacity-20" />
+                    <Card className="flex flex-col items-center justify-center gap-0 rounded-lg py-20 text-center shadow-sm">
+                        <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-muted">
+                            <BookOpen className="size-6 text-muted-foreground" />
+                        </div>
                         <p className="text-sm font-medium">
-                            Sélectionnez un enseignement, une classe et une période
+                            Sélectionnez une classe, un enseignement et une
+                            période
                         </p>
-                        <p className="mt-1 text-xs">
+                        <p className="mt-1 text-sm text-muted-foreground">
                             Les notes et moyennes s'afficheront ici.
                         </p>
-                    </div>
+                    </Card>
                 ) : (
                     <MoyenneTableauSection
                         moyennes={moyennes}

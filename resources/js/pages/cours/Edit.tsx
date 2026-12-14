@@ -2,12 +2,16 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import {
+    NativeSelect,
+    NativeSelectOption,
+} from '@/components/ui/native-select';
+import { Spinner } from '@/components/ui/spinner';
 import useCours from '@/features/cours/hooks/useCours';
 import { Cours } from '@/features/cours/types/cours.types';
 import AppLayout from '@/layouts/app-layout';
 import { BreadcrumbItem } from '@/types';
-import { usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import toast from 'react-hot-toast';
 
@@ -18,7 +22,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
     {
         title: 'Modification',
-        href: '/edit',
+        href: '#',
     },
 ];
 
@@ -42,84 +46,114 @@ const Edit = () => {
     const { cours, types_enseignement } = usePage<ProfesseurProps>().props;
 
     const [nom, setNom] = useState(cours.nom);
-    const [type_enseignement, setTypeEnseignement] = useState(cours.type_enseignement);
+    const [type_enseignement, setTypeEnseignement] = useState(
+        cours.type_enseignement,
+    );
 
-    const { updateCours } = useCours();
+    const { updateCours, loading } = useCours();
 
-    // Mise à jour d'un cours
+    // Mise à jour d'un cours (le hook redirige vers la liste en cas de succès)
     const handleUpdate = (e: FormEvent) => {
         e.preventDefault();
 
-        // Verification des données
-        if (nom == '') {
+        // Vérification des données
+        if (nom.trim() === '' || type_enseignement === '') {
             toast.error('Veuillez remplir tous les champs');
             return;
         }
 
-        // modification d'un cours
         updateCours(cours.id, {
             nom,
-            type_enseignement
+            type_enseignement,
         });
-
-        // Nettoye de l'etat du composant
-        setNom('');
     };
 
     return (
-        <div>
-            <AppLayout breadcrumbs={breadcrumbs}>
-                <div className="p-4">
-                    <Card className="p-4">
-                        <h1 className="mb-6 text-xl font-semibold">
-                            Modification d'une filière
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title="Modifier un cours" />
+            <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 p-6 lg:p-8">
+                <Card
+                    role="region"
+                    aria-labelledby="titre-modification-cours"
+                    className="gap-6 rounded-lg p-6 shadow-sm"
+                >
+                    <div>
+                        <h1
+                            id="titre-modification-cours"
+                            className="text-2xl font-bold tracking-tight text-chart-3 dark:text-foreground"
+                        >
+                            Modification d'un cours
                         </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Mettez à jour le nom du cours et son type
+                            d'enseignement.
+                        </p>
+                    </div>
 
-                        <form action="" className="space-y-6">
-                            <div className="flex flex-col gap-4">
-                                <Label className="text-md font-semibold">
-                                    Nom de la filière
-                                </Label>
-                                <Input
-                                    value={nom}
-                                    onChange={(e) => setNom(e.target.value)}
-                                />
-                            </div>
-                            
-                             <div className="grid gap-3">
-                                        <Label>Type d'enseigenement</Label>
-                                        <NativeSelect
-                                            className="w-full"
-                                            value={type_enseignement}
-                                            onChange={(e) =>
-                                                setTypeEnseignement(
-                                                    e.target.value,
-                                                )
-                                            }
-                                        >
-                                            <NativeSelectOption value="" />
-                                            {types_enseignement.map((type) => (
-                                                <NativeSelectOption
-                                                    key={type}
-                                                    value={type}
-                                                >
-                                                    {type}
-                                                </NativeSelectOption>
-                                            ))}
-                                        </NativeSelect>
-                                    </div>
-
-                            <Button
-                                onClick={handleUpdate}
-                                className="float-right cursor-pointer hover:bg-primary/80"
+                    <form
+                        onSubmit={handleUpdate}
+                        className="flex flex-col gap-6"
+                    >
+                        <div className="flex flex-col gap-2">
+                            <Label
+                                htmlFor="cours-nom"
+                                className="text-sm font-medium text-foreground"
                             >
+                                Nom du cours
+                            </Label>
+                            <Input
+                                id="cours-nom"
+                                value={nom}
+                                onChange={(e) => setNom(e.target.value)}
+                                required
+                                className="h-10"
+                            />
+                        </div>
+
+                        <div className="flex flex-col gap-2">
+                            <Label
+                                htmlFor="cours-type"
+                                className="text-sm font-medium text-foreground"
+                            >
+                                Type d'enseignement
+                            </Label>
+                            <NativeSelect
+                                id="cours-type"
+                                className="h-10 w-full"
+                                value={type_enseignement}
+                                onChange={(e) =>
+                                    setTypeEnseignement(e.target.value)
+                                }
+                                required
+                            >
+                                <NativeSelectOption value="" disabled>
+                                    Sélectionner un type
+                                </NativeSelectOption>
+                                {types_enseignement.map((type) => (
+                                    <NativeSelectOption key={type} value={type}>
+                                        {type}
+                                    </NativeSelectOption>
+                                ))}
+                            </NativeSelect>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2 border-t pt-4">
+                            <Button variant="outline" asChild>
+                                <Link href="/cours">Annuler</Link>
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={loading}
+                                className="px-6"
+                            >
+                                {loading && <Spinner />}
                                 Mettre à jour
                             </Button>
-                        </form>
-                    </Card>
-                </div>
-            </AppLayout>
-        </div>
+                        </div>
+                    </form>
+                </Card>
+            </div>
+        </AppLayout>
     );
 };
 

@@ -1,3 +1,4 @@
+import NiveauController from '@/actions/App/Modules/Niveau/Controllers/NiveauController';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -11,15 +12,17 @@ import {
 import Avatar from '@/features/etudiant/components/Avatar';
 import { Etudiant } from '@/features/etudiant/types/etudiant.types';
 import AppLayout from '@/layouts/app-layout';
+import { niveau as niveauIndex } from '@/routes';
 import { show as showEtudiant } from '@/routes/etudiants';
 import { Auth, BreadcrumbItem, DataNiveau } from '@/types';
-import { Link, usePage } from '@inertiajs/react';
-import { Folder, GraduationCap, Printer, Sheet } from 'lucide-react';
+import { formatDate } from '@/utils/date';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { FolderOpen, GraduationCap, Printer, Sheet } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Niveau',
-        href: '/niveau',
+        href: niveauIndex().url,
     },
     {
         title: 'Liste de classe',
@@ -38,142 +41,182 @@ const ListeDeClasse = () => {
     const { liste, niveau, auth } = usePage<ListeEtudiantProps>().props;
 
     // Le dossier étudiant n'est accessible qu'à l'Administrateur et à la Secrétaire de scolarité
-    // (même règle que le middleware des routes étudiants)
     const peutConsulterDossier =
         auth.user?.roles?.some((role) =>
             ['Administrateur', 'Secrétaire de scolarité'].includes(role.name),
         ) ?? false;
 
-    const handleExportExcel = () => {
-        window.location.href = `/niveau/${niveau.id}/liste-de-classe/export`
-    };
+    const nombreColonnes = peutConsulterDossier ? 6 : 5;
 
     return (
-        <div>
-            <AppLayout breadcrumbs={breadcrumbs}>
-                <div className="p-4">
-                    {/* Entete et le bouton d'ajout */}
-                    <div className="my-2 flex place-items-center justify-between">
-                        <h1 className="text-2xl font-bold">
-                            Liste de classe de {niveau.nom}{' '}
-                            <span className="text-sm font-normal">
-                                ({liste.length} etudiants)
-                            </span>
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <Head title={`Liste de classe ${niveau.nom}`} />
+
+            <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 p-6 lg:p-8">
+                {/* En-tête de page */}
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-baseline gap-3">
+                        <h1 className="text-2xl font-bold tracking-tight text-chart-3 dark:text-foreground">
+                            Liste de classe de {niveau.nom}
                         </h1>
-
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <a
-                                href={`/niveau/${niveau.id}/liste-de-classe/imprimer`}
-                                target="_blank"
-                            >
-                                <Button variant="outline" size="sm">
-                                    <Printer className="text-red-500" />
-                                    Telécharger la liste de classe
-                                </Button>
-                            </a>
-
-                            <Button
-                                onClick={handleExportExcel}
-                                variant="outline"
-                                size="sm"
-                            >
-                                <Sheet className="text-green-500" />
-                                Exporter la liste sous Excel
-                            </Button>
-                        </div>
+                        <span className="text-sm text-muted-foreground tabular-nums">
+                            ({liste.length}{' '}
+                            {liste.length > 1 ? 'étudiants' : 'étudiant'})
+                        </span>
                     </div>
 
-                    <Card className="overflow-hidden shadow-sm">
-                        <Table>
-                            <TableHeader>
-                                <TableRow className="bg-muted/40 hover:bg-muted/40">
-                                    <TableHead>Etudiant</TableHead>
-                                    <TableHead>Identifiant Permanent</TableHead>
-                                    <TableHead>genre</TableHead>
-                                    <TableHead>Date de naissance</TableHead>
-                                    <TableHead>Lieu de naissance</TableHead>
-                                    <TableHead className="w-[100px]" />
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button variant="outline" asChild>
+                            <a
+                                href={
+                                    NiveauController.downloadListeDeClase(
+                                        niveau.id,
+                                    ).url
+                                }
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                <Printer className="text-primary" />
+                                Télécharger la liste de classe
+                            </a>
+                        </Button>
+
+                        <Button variant="outline" asChild>
+                            <a
+                                href={
+                                    NiveauController.exportListeDeClasseExcel(
+                                        niveau.id,
+                                    ).url
+                                }
+                            >
+                                <Sheet className="text-green-700 dark:text-green-500" />
+                                Exporter la liste sous Excel
+                            </a>
+                        </Button>
+                    </div>
+                </div>
+
+                {/* Tableau des étudiants de la classe */}
+                <Card
+                    role="region"
+                    aria-label={`Étudiants inscrits en ${niveau.nom}`}
+                    className="gap-0 overflow-hidden rounded-lg py-0 shadow-sm"
+                >
+                    <Table>
+                        <TableHeader>
+                            <TableRow className="bg-muted hover:bg-muted">
+                                <TableHead className="h-auto px-6 py-3 text-xs text-secondary-foreground">
+                                    Étudiant
+                                </TableHead>
+                                <TableHead className="h-auto px-6 py-3 text-xs text-secondary-foreground">
+                                    Identifiant permanent
+                                </TableHead>
+                                <TableHead className="h-auto px-6 py-3 text-xs text-secondary-foreground">
+                                    Genre
+                                </TableHead>
+                                <TableHead className="h-auto px-6 py-3 text-xs text-secondary-foreground">
+                                    Date de naissance
+                                </TableHead>
+                                <TableHead className="h-auto px-6 py-3 text-xs text-secondary-foreground">
+                                    Lieu de naissance
+                                </TableHead>
+                                {peutConsulterDossier && (
+                                    <TableHead className="h-auto px-6 py-3 text-right text-xs text-secondary-foreground">
+                                        Dossier
+                                    </TableHead>
+                                )}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {liste.length === 0 ? (
+                                <TableRow className="hover:bg-transparent">
+                                    <TableCell
+                                        colSpan={nombreColonnes}
+                                        className="h-48 text-center"
+                                    >
+                                        <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                                            <GraduationCap
+                                                className="h-10 w-10 opacity-20"
+                                                aria-hidden="true"
+                                            />
+                                            <p className="text-sm">
+                                                Aucun étudiant inscrit dans
+                                                cette classe.
+                                            </p>
+                                        </div>
+                                    </TableCell>
                                 </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {liste.length === 0 ? (
-                                    <TableRow>
-                                        <TableCell
-                                            colSpan={7}
-                                            className="h-48 text-center"
-                                        >
-                                            <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                                                <GraduationCap className="h-10 w-10 opacity-20" />
-                                                <p className="text-sm">
-                                                    Aucun etudiant trouvé.
-                                                </p>
+                            ) : (
+                                liste.map((etudiant) => (
+                                    <TableRow
+                                        key={etudiant.ip}
+                                        className="hover:bg-background"
+                                    >
+                                        <TableCell className="px-6 py-3">
+                                            <div className="flex items-center gap-3">
+                                                <Avatar
+                                                    photo={
+                                                        etudiant.photo as string
+                                                    }
+                                                    nom={etudiant.nom}
+                                                    prenom={etudiant.prenom}
+                                                    genre={etudiant.genre}
+                                                />
+                                                <span className="font-medium">
+                                                    {etudiant.nom}{' '}
+                                                    {etudiant.prenom}
+                                                </span>
                                             </div>
                                         </TableCell>
-                                    </TableRow>
-                                ) : (
-                                    liste.map((etudiant) => (
-                                        <TableRow
-                                            key={etudiant.ip}
-                                            className="group"
-                                        >
-                                            <TableCell className="space-x-1">
-                                                <div className="flex items-center gap-2">
-                                                    <Avatar
-                                                        photo={
-                                                            etudiant.photo as string
-                                                        }
-                                                        nom={etudiant.nom}
-                                                        prenom={etudiant.prenom}
-                                                        genre={etudiant.genre}
-                                                    />
 
-                                                    <div className="font-medium">
-                                                        {etudiant.nom}{' '}
-                                                        {etudiant.prenom}
-                                                    </div>
-                                                </div>
-                                            </TableCell>
+                                        <TableCell className="px-6 py-3 text-muted-foreground tabular-nums">
+                                            {etudiant.ip}
+                                        </TableCell>
 
-                                            <TableCell>{etudiant.ip}</TableCell>
+                                        <TableCell className="px-6 py-3 text-muted-foreground">
+                                            {etudiant.genre}
+                                        </TableCell>
 
-                                            <TableCell>
-                                                {etudiant.genre}
-                                            </TableCell>
+                                        <TableCell className="px-6 py-3 text-muted-foreground tabular-nums">
+                                            {etudiant.date_naissance
+                                                ? formatDate(
+                                                      new Date(
+                                                          etudiant.date_naissance,
+                                                      ),
+                                                  )
+                                                : '—'}
+                                        </TableCell>
 
-                                            <TableCell>
-                                                {etudiant.date_naissance}
-                                            </TableCell>
+                                        <TableCell className="px-6 py-3 text-muted-foreground">
+                                            {etudiant.lieu_naissance}
+                                        </TableCell>
 
-                                            <TableCell>
-                                                {etudiant.lieu_naissance}
-                                            </TableCell>
-
-                                            <TableCell>
-                                                {peutConsulterDossier && (
+                                        {peutConsulterDossier && (
+                                            <TableCell className="px-6 py-3 text-right">
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    asChild
+                                                >
                                                     <Link
                                                         href={showEtudiant(
                                                             etudiant.ip,
                                                         )}
                                                     >
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                        >
-                                                            <Folder className="text-purple-500" />
-                                                            Consulter son dossier
-                                                        </Button>
+                                                        <FolderOpen className="text-muted-foreground" />
+                                                        Consulter son dossier
                                                     </Link>
-                                                )}
+                                                </Button>
                                             </TableCell>
-                                        </TableRow>
-                                    ))
-                                )}
-                            </TableBody>
-                        </Table>
-                    </Card>
-                </div>
-            </AppLayout>
-        </div>
+                                        )}
+                                    </TableRow>
+                                ))
+                            )}
+                        </TableBody>
+                    </Table>
+                </Card>
+            </div>
+        </AppLayout>
     );
 };
 

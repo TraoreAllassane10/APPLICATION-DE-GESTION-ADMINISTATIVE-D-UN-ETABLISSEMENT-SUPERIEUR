@@ -1,10 +1,4 @@
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
@@ -28,26 +22,29 @@ const EvaluationEditInformationsSection = ({
     type_evaluations,
 }: EvaluationInformationsSectionProps) => {
     return (
-        <Card>
-            <CardHeader>
-                <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted">
-                        <GraduationCap className="h-4 w-4" />
-                    </div>
-
-                    <div>
-                        <CardTitle className="text-base">
-                            Informations de l'évaluation
-                        </CardTitle>
-
-                        <CardDescription>
-                            Configurez les caractéristiques de l'évaluation.
-                        </CardDescription>
-                    </div>
+        <Card
+            role="region"
+            aria-labelledby="titre-info-evaluation"
+            className="gap-6 rounded-lg p-6 shadow-sm"
+        >
+            <div className="flex items-start gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded bg-muted text-secondary-foreground">
+                    <GraduationCap className="size-4" aria-hidden />
                 </div>
-            </CardHeader>
+                <div>
+                    <h2
+                        id="titre-info-evaluation"
+                        className="text-lg font-semibold text-chart-3 dark:text-foreground"
+                    >
+                        Informations de l'évaluation
+                    </h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        Configurez les caractéristiques de l'évaluation.
+                    </p>
+                </div>
+            </div>
 
-            <CardContent className="space-y-5">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 {/* Type */}
                 <Controller
                     name="type"
@@ -59,12 +56,13 @@ const EvaluationEditInformationsSection = ({
                             </FieldLabel>
 
                             <Select
-                                value={field.value ?? ""}
+                                value={field.value ?? ''}
                                 onValueChange={field.onChange}
                             >
                                 <SelectTrigger
+                                    id={field.name}
+                                    className="h-11 w-full"
                                     aria-invalid={fieldState.invalid}
-                                    className="h-11"
                                 >
                                     <SelectValue placeholder="Sélectionner un type" />
                                 </SelectTrigger>
@@ -85,12 +83,38 @@ const EvaluationEditInformationsSection = ({
                     )}
                 />
 
+                {/* Date */}
+                <Controller
+                    name="date"
+                    control={control}
+                    render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                            <FieldLabel htmlFor={field.name}>Date</FieldLabel>
+
+                            <Input
+                                id={field.name}
+                                type="date"
+                                {...field}
+                                aria-invalid={fieldState.invalid}
+                                className="h-11 tabular-nums"
+                            />
+
+                            {fieldState.invalid && (
+                                <FieldError errors={[fieldState.error]} />
+                            )}
+                        </Field>
+                    )}
+                />
+
                 {/* Titre */}
                 <Controller
                     name="titre"
                     control={control}
                     render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
+                        <Field
+                            data-invalid={fieldState.invalid}
+                            className="md:col-span-2"
+                        >
                             <FieldLabel htmlFor={field.name}>Titre</FieldLabel>
 
                             <Input
@@ -108,19 +132,33 @@ const EvaluationEditInformationsSection = ({
                     )}
                 />
 
-                {/* Date */}
+                {/* Coefficient */}
                 <Controller
-                    name="date"
+                    name="coefficient"
                     control={control}
                     render={({ field, fieldState }) => (
                         <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={field.name}>Date</FieldLabel>
+                            <FieldLabel htmlFor={field.name}>
+                                Coefficient
+                            </FieldLabel>
 
                             <Input
                                 id={field.name}
-                                type="date"
-                                {...field}
-                                className="h-11"
+                                type="number"
+                                min={1}
+                                name={field.name}
+                                value={field.value ?? ''}
+                                ref={field.ref}
+                                onBlur={field.onBlur}
+                                onChange={(e) => {
+                                    field.onChange(
+                                        e.target.value === ''
+                                            ? undefined
+                                            : Number(e.target.value),
+                                    );
+                                }}
+                                aria-invalid={fieldState.invalid}
+                                className="h-11 tabular-nums"
                             />
 
                             {fieldState.invalid && (
@@ -130,75 +168,42 @@ const EvaluationEditInformationsSection = ({
                     )}
                 />
 
-                {/* Coefficient + note maximale */}
-                <div className="grid gap-5 sm:grid-cols-2">
-                    <Controller
-                        name="coefficient"
-                        control={control}
-                        render={({ field, fieldState }) => (
-                            <Field data-invalid={fieldState.invalid}>
-                                <FieldLabel htmlFor={field.name}>
-                                    Coefficient
-                                </FieldLabel>
+                {/* Note maximale */}
+                <Controller
+                    name="note_maximale"
+                    control={control}
+                    render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                            <FieldLabel htmlFor={field.name}>
+                                Note maximale
+                            </FieldLabel>
 
-                                <Input
-                                    id={field.name}
-                                    type="number"
-                                    name={field.name}
-                                    value={field.value ?? ''}
-                                    ref={field.ref}
-                                    onBlur={field.onBlur}
-                                    onChange={(e) => {
-                                        field.onChange(
-                                            e.target.value === ''
-                                                ? undefined
-                                                : Number(e.target.value),
-                                        );
-                                    }}
-                                    className="h-11"
-                                />
+                            <Input
+                                id={field.name}
+                                type="number"
+                                min={1}
+                                name={field.name}
+                                value={field.value ?? ''}
+                                ref={field.ref}
+                                onBlur={field.onBlur}
+                                onChange={(e) => {
+                                    field.onChange(
+                                        e.target.value === ''
+                                            ? 0
+                                            : Number(e.target.value),
+                                    );
+                                }}
+                                aria-invalid={fieldState.invalid}
+                                className="h-11 tabular-nums"
+                            />
 
-                                {fieldState.invalid && (
-                                    <FieldError errors={[fieldState.error]} />
-                                )}
-                            </Field>
-                        )}
-                    />
-
-                    <Controller
-                        name="note_maximale"
-                        control={control}
-                        render={({ field, fieldState }) => (
-                            <Field data-invalid={fieldState.invalid}>
-                                <FieldLabel htmlFor={field.name}>
-                                    Note maximale
-                                </FieldLabel>
-
-                                <Input
-                                    id={field.name}
-                                    type="number"
-                                    name={field.name}
-                                    value={field.value ?? ''}
-                                    ref={field.ref}
-                                    onBlur={field.onBlur}
-                                    onChange={(e) => {
-                                        field.onChange(
-                                            e.target.value === ''
-                                                ? 0
-                                                : Number(e.target.value),
-                                        );
-                                    }}
-                                    className="h-11"
-                                />
-
-                                {fieldState.invalid && (
-                                    <FieldError errors={[fieldState.error]} />
-                                )}
-                            </Field>
-                        )}
-                    />
-                </div>
-            </CardContent>
+                            {fieldState.invalid && (
+                                <FieldError errors={[fieldState.error]} />
+                            )}
+                        </Field>
+                    )}
+                />
+            </div>
         </Card>
     );
 };

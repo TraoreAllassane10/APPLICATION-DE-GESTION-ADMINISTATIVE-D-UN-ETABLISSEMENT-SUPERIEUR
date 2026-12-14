@@ -1,9 +1,8 @@
 import ActionBadgeHistorique from '@/components/historique/ActionBadgeHistorique';
 import StatCardsHistoriques from '@/components/historique/StatCardsHistoriques';
 import PaginationLinks from '@/components/Pagination';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -26,9 +25,11 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useInitials } from '@/hooks/use-initials';
 import AppLayout from '@/layouts/app-layout';
 import { Activite, BreadcrumbItem, Meta } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
+import dayjs from 'dayjs';
 import {
     Activity,
     ChevronDown,
@@ -58,7 +59,6 @@ interface ActionProps {
     [key: string]: unknown;
 }
 
-
 // ── Config actions ────────────────────────────────────────────────────────────
 
 const actionConfig: Record<
@@ -71,30 +71,37 @@ const actionConfig: Record<
 > = {
     Création: {
         icon: PlusCircle,
-        className: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-        dotClass: 'bg-emerald-500',
+        className:
+            'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+        dotClass: 'bg-emerald-600',
     },
     Modification: {
         icon: PenLine,
-        className: 'bg-amber-50 text-amber-700 border border-amber-200',
-        dotClass: 'bg-amber-500',
+        className:
+            'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+        dotClass: 'bg-amber-600',
     },
     Suppression: {
         icon: Trash2,
-        className: 'bg-rose-50 text-rose-700 border border-rose-200',
-        dotClass: 'bg-rose-500',
+        className: 'bg-destructive/10 text-destructive',
+        dotClass: 'bg-destructive',
     },
 };
 
 const getActionConfig = (action: string) =>
     actionConfig[action] ?? {
         icon: Activity,
-        className: 'bg-blue-50 text-blue-700 border border-blue-200',
-        dotClass: 'bg-blue-500',
+        className:
+            'bg-blue-50 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
+        dotClass: 'bg-blue-600',
     };
+
+const thClass = 'h-auto px-6 py-3 text-xs text-secondary-foreground';
+const tdClass = 'px-6 py-3 text-sm';
 
 const Index = () => {
     const { activites } = usePage<ActionProps>().props;
+    const getInitials = useInitials();
 
     const [search, setSearch] = useState('');
     const [filtreAction, setFiltreAction] = useState('all');
@@ -110,12 +117,11 @@ const Index = () => {
         const q = search.toLowerCase();
         const matchSearch =
             !q ||
-            a.user.name.toLowerCase().includes(q) ||
+            (a.user_name ?? '').toLowerCase().includes(q) ||
             a.entite_type?.toLowerCase().includes(q) ||
             (a.entite_id ?? '').toLowerCase().includes(q);
 
-        const matchAction =
-            filtreAction === 'all' || a.action === filtreAction;
+        const matchAction = filtreAction === 'all' || a.action === filtreAction;
 
         const matchEntite =
             filtreEntite === 'all' || a.entite_type === filtreEntite;
@@ -142,63 +148,79 @@ const Index = () => {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <div className="space-y-5 p-6">
-                {/* Header */}
+            <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 p-6 lg:p-8">
+                {/* En-tête */}
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight">
+                    <h1 className="text-2xl font-bold tracking-tight text-chart-3 dark:text-foreground">
                         Historique des activités
                     </h1>
-                    <p className="mt-0.5 text-sm text-muted-foreground">
+                    <p className="mt-1 text-sm text-muted-foreground">
                         Consultez l'ensemble des actions effectuées sur le
                         système.
                     </p>
                 </div>
 
-                {/* Stats */}
+                {/* Cartes de synthèse */}
                 <StatCardsHistoriques activites={activites.data} />
 
                 {/* Filtres */}
-                <Card className="shadow-sm">
-                    <CardContent className="flex flex-wrap items-center gap-3 p-4">
-                        {/* Recherche */}
-                        <div className="relative min-w-[220px] flex-1">
-                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                            <Input
-                                placeholder="Utilisateur, entité, identifiant…"
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                className="pl-9"
-                            />
-                        </div>
+                <Card
+                    aria-label="Filtres de recherche"
+                    className="flex flex-row flex-wrap items-center justify-between gap-3 rounded-lg p-4 shadow-sm"
+                >
+                    <div className="relative min-w-64 flex-1">
+                        <Search
+                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                            aria-hidden="true"
+                        />
+                        <label htmlFor="recherche-activite" className="sr-only">
+                            Rechercher une activité
+                        </label>
+                        <Input
+                            id="recherche-activite"
+                            type="search"
+                            placeholder="Utilisateur, entité, identifiant…"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            className="pl-9"
+                        />
+                    </div>
 
-                        {/* Action */}
+                    <div className="flex flex-wrap items-center gap-3">
                         <Select
                             value={filtreAction}
                             onValueChange={setFiltreAction}
                         >
-                            <SelectTrigger className="w-[150px]">
+                            <SelectTrigger
+                                className="w-[160px]"
+                                aria-label="Filtrer par action"
+                            >
                                 <SelectValue placeholder="Action" />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">
                                     Toutes actions
                                 </SelectItem>
-                                {['Création', 'Modification', 'Suppression'].map(
-                                    (a) => (
-                                        <SelectItem key={a} value={a}>
-                                            {a}
-                                        </SelectItem>
-                                    ),
-                                )}
+                                {[
+                                    'Création',
+                                    'Modification',
+                                    'Suppression',
+                                ].map((a) => (
+                                    <SelectItem key={a} value={a}>
+                                        {a}
+                                    </SelectItem>
+                                ))}
                             </SelectContent>
                         </Select>
 
-                        {/* Entité */}
                         <Select
                             value={filtreEntite}
                             onValueChange={setFiltreEntite}
                         >
-                            <SelectTrigger className="w-[150px]">
+                            <SelectTrigger
+                                className="w-[160px]"
+                                aria-label="Filtrer par entité"
+                            >
                                 <SelectValue placeholder="Entité" />
                             </SelectTrigger>
                             <SelectContent>
@@ -213,15 +235,14 @@ const Index = () => {
                             </SelectContent>
                         </Select>
 
-                        {/* Date */}
                         <Input
                             type="date"
+                            aria-label="Filtrer par date"
                             value={filtreDate}
                             onChange={(e) => setFiltreDate(e.target.value)}
-                            className="w-[160px]"
+                            className="w-40 tabular-nums"
                         />
 
-                        {/* Reset */}
                         {hasFilters && (
                             <Button
                                 variant="ghost"
@@ -229,40 +250,63 @@ const Index = () => {
                                 onClick={reset}
                                 className="gap-1.5 text-muted-foreground"
                             >
-                                <X className="h-3.5 w-3.5" /> Réinitialiser
+                                <X className="size-3.5" /> Réinitialiser
                             </Button>
                         )}
 
-                        <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
-                            <SlidersHorizontal className="h-3.5 w-3.5" />
+                        <span className="inline-flex items-center gap-1 px-2 text-xs font-medium text-muted-foreground tabular-nums">
+                            <SlidersHorizontal
+                                className="size-4"
+                                aria-hidden="true"
+                            />
                             {filtered.length} résultat
                             {filtered.length !== 1 ? 's' : ''}
                         </span>
-                    </CardContent>
+                    </div>
                 </Card>
 
-                {/* Tableau */}
-                <Card className="overflow-hidden shadow-sm">
+                {/* Journal des activités */}
+                <Card
+                    aria-label="Journal des activités"
+                    className="gap-0 overflow-hidden rounded-lg py-0 shadow-sm"
+                >
                     <Table>
                         <TableHeader>
-                            <TableRow className="bg-muted/40 hover:bg-muted/40">
-                                <TableHead>Utilisateur</TableHead>
-                                <TableHead>Action</TableHead>
-                                <TableHead>Entité</TableHead>
-                                <TableHead>Identifiant</TableHead>
-                                <TableHead>Date</TableHead>
-                                <TableHead className="w-[80px]" />
+                            <TableRow className="bg-muted hover:bg-muted">
+                                <TableHead className={thClass}>
+                                    Utilisateur
+                                </TableHead>
+                                <TableHead className={thClass}>
+                                    Action
+                                </TableHead>
+                                <TableHead className={thClass}>
+                                    Entité
+                                </TableHead>
+                                <TableHead className={thClass}>
+                                    Identifiant
+                                </TableHead>
+                                <TableHead className={thClass}>Date</TableHead>
+                                <TableHead
+                                    className={`${thClass} w-[110px] text-right`}
+                                >
+                                    Actions
+                                </TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {filtered.length === 0 ? (
-                                <TableRow>
+                                <TableRow className="hover:bg-transparent">
                                     <TableCell
                                         colSpan={6}
                                         className="h-48 text-center"
                                     >
-                                        <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                                            <History className="h-10 w-10 opacity-20" />
+                                        <div className="flex flex-col items-center gap-3 text-muted-foreground">
+                                            <div className="flex size-12 items-center justify-center rounded-full bg-muted">
+                                                <History
+                                                    className="size-6"
+                                                    aria-hidden="true"
+                                                />
+                                            </div>
                                             <p className="text-sm">
                                                 Aucune activité trouvée.
                                             </p>
@@ -280,50 +324,48 @@ const Index = () => {
                                 </TableRow>
                             ) : (
                                 filtered.map((activite) => {
-                                    const { icon: Icon } = getActionConfig(
-                                        activite.action,
-                                    );
-                                    const date = new Date(activite.created_at);
+                                    const date = dayjs(activite.created_at);
+                                    const nom = activite.user_name ?? 'Système';
                                     return (
                                         <TableRow
                                             key={activite.id}
                                             className="group"
                                         >
                                             {/* Utilisateur */}
-                                            <TableCell>
-                                                <div className="flex items-center gap-2.5">
-                                                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                                                        {activite.user ? activite.user?.name[0].toUpperCase() : (<span>US</span>)}
-                                                    </div>
-                                                    <span className="text-sm font-medium">
-                                                        {activite.user_name}
+                                            <TableCell className={tdClass}>
+                                                <div className="flex items-center gap-3">
+                                                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                                                        {getInitials(nom)}
+                                                    </span>
+                                                    <span className="font-medium">
+                                                        {nom}
                                                     </span>
                                                 </div>
                                             </TableCell>
 
                                             {/* Action */}
-                                            <TableCell>
-                                                <ActionBadgeHistorique getActionConfig={getActionConfig}
+                                            <TableCell className={tdClass}>
+                                                <ActionBadgeHistorique
+                                                    getActionConfig={
+                                                        getActionConfig
+                                                    }
                                                     action={activite.action}
                                                 />
                                             </TableCell>
 
                                             {/* Entité */}
-                                            <TableCell>
-                                                <Badge
-                                                    variant="secondary"
-                                                    className="font-medium"
-                                                >
+                                            <TableCell className={tdClass}>
+                                                <span className="inline-flex items-center rounded border bg-muted px-2 py-1 text-xs font-medium text-secondary-foreground">
                                                     {activite.entite_type}
-                                                </Badge>
+                                                </span>
                                             </TableCell>
 
                                             {/* Identifiant */}
-                                            <TableCell>
+                                            <TableCell className={tdClass}>
                                                 {activite.entite_id ? (
-                                                    <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+                                                    <span className="inline-flex items-center rounded bg-muted px-2 py-1 font-mono text-xs text-secondary-foreground tabular-nums">
                                                         {activite.entite_id}
-                                                    </code>
+                                                    </span>
                                                 ) : (
                                                     <span className="text-xs text-muted-foreground">
                                                         —
@@ -332,30 +374,20 @@ const Index = () => {
                                             </TableCell>
 
                                             {/* Date */}
-                                            <TableCell className="text-sm tabular-nums text-muted-foreground">
-                                                <span>
-                                                    {date.toLocaleDateString(
-                                                        'fr-FR',
-                                                        {
-                                                            day: '2-digit',
-                                                            month: 'short',
-                                                            year: 'numeric',
-                                                        },
-                                                    )}
+                                            <TableCell
+                                                className={`${tdClass} text-muted-foreground tabular-nums`}
+                                            >
+                                                {date.format('DD/MM/YYYY')}
+                                                <span className="mx-1.5">
+                                                    ·
                                                 </span>
-                                                <span className="ml-1.5 text-xs opacity-60">
-                                                    {date.toLocaleTimeString(
-                                                        'fr-FR',
-                                                        {
-                                                            hour: '2-digit',
-                                                            minute: '2-digit',
-                                                        },
-                                                    )}
-                                                </span>
+                                                {date.format('HH:mm')}
                                             </TableCell>
 
                                             {/* Actions */}
-                                            <TableCell>
+                                            <TableCell
+                                                className={`${tdClass} text-right`}
+                                            >
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger
                                                         asChild
@@ -363,10 +395,10 @@ const Index = () => {
                                                         <Button
                                                             variant="ghost"
                                                             size="sm"
-                                                            className="h-8 gap-1 opacity-0 transition-opacity group-hover:opacity-100"
+                                                            className="h-8 gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
                                                         >
                                                             Actions{' '}
-                                                            <ChevronDown className="h-3 w-3" />
+                                                            <ChevronDown className="size-3" />
                                                         </Button>
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent
@@ -380,7 +412,7 @@ const Index = () => {
                                                                 href={`/historiques/${activite.id}`}
                                                                 className="flex cursor-pointer items-center gap-2"
                                                             >
-                                                                <Eye className="h-4 w-4" />
+                                                                <Eye className="size-4" />
                                                                 Voir le détail
                                                             </Link>
                                                         </DropdownMenuItem>
@@ -391,12 +423,14 @@ const Index = () => {
                                     );
                                 })
                             )}
-
-                            <PaginationLinks links={activites.links} />
                         </TableBody>
-
-
                     </Table>
+
+                    {activites.links && activites.links.length > 3 && (
+                        <div className="border-t px-6 pb-3">
+                            <PaginationLinks links={activites.links} />
+                        </div>
+                    )}
                 </Card>
             </div>
         </AppLayout>

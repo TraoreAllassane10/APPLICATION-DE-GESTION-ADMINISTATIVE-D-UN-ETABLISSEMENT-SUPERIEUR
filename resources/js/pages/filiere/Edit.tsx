@@ -19,11 +19,24 @@ const Edit = ({ filiere }: EditProps) => {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Modifier une filière" />
-            <div className="p-4">
-                <Card className="p-4">
-                    <h1 className="mb-6 text-xl font-semibold">
-                        Modification d'une filière
-                    </h1>
+            <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 p-6 lg:p-8">
+                <Card
+                    role="region"
+                    aria-labelledby="titre-modification-filiere"
+                    className="gap-6 rounded-lg p-6 shadow-sm"
+                >
+                    <div>
+                        <h1
+                            id="titre-modification-filiere"
+                            className="text-2xl font-bold tracking-tight text-chart-3 dark:text-foreground"
+                        >
+                            Modification d'une filière
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Mettez à jour l'intitulé officiel de la filière
+                            sélectionnée.
+                        </p>
+                    </div>
                     <FiliereEditForm filiere={filiere} />
                 </Card>
             </div>

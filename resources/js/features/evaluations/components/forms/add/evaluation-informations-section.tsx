@@ -1,10 +1,4 @@
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
@@ -20,35 +14,37 @@ import { Control, Controller } from 'react-hook-form';
 
 interface EvaluationInformationsSectionProps {
     control: Control<createEvaluationData>;
-      type_evaluations: string[];
+    type_evaluations: string[];
 }
 
 const EvaluationInformationsSection = ({
     control,
-    type_evaluations
+    type_evaluations,
 }: EvaluationInformationsSectionProps) => {
-
     return (
-        <Card>
-            <CardHeader>
-                <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted">
-                        <GraduationCap className="h-4 w-4" />
-                    </div>
-
-                    <div>
-                        <CardTitle className="text-base">
-                            Informations de l'évaluation
-                        </CardTitle>
-
-                        <CardDescription>
-                            Configurez les caractéristiques de l'évaluation.
-                        </CardDescription>
-                    </div>
+        <Card
+            role="region"
+            aria-labelledby="titre-info-evaluation"
+            className="gap-6 rounded-lg p-6 shadow-sm"
+        >
+            <div className="flex items-start gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded bg-muted text-secondary-foreground">
+                    <GraduationCap className="size-4" aria-hidden />
                 </div>
-            </CardHeader>
+                <div>
+                    <h2
+                        id="titre-info-evaluation"
+                        className="text-lg font-semibold text-chart-3 dark:text-foreground"
+                    >
+                        Informations de l'évaluation
+                    </h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        Configurez les caractéristiques de l'évaluation.
+                    </p>
+                </div>
+            </div>
 
-            <CardContent className="space-y-5">
+            <div className="flex flex-col gap-6">
                 {/* Type */}
                 <Controller
                     name="type"
@@ -64,18 +60,16 @@ const EvaluationInformationsSection = ({
                                 onValueChange={field.onChange}
                             >
                                 <SelectTrigger
+                                    id={field.name}
+                                    className="h-11 w-full"
                                     aria-invalid={fieldState.invalid}
-                                    className="h-11"
                                 >
                                     <SelectValue placeholder="Sélectionner un type" />
                                 </SelectTrigger>
 
                                 <SelectContent>
                                     {type_evaluations.map((type) => (
-                                        <SelectItem
-                                            key={type}
-                                            value={type}
-                                        >
+                                        <SelectItem key={type} value={type}>
                                             {type}
                                         </SelectItem>
                                     ))}
@@ -124,7 +118,8 @@ const EvaluationInformationsSection = ({
                                 id={field.name}
                                 type="date"
                                 {...field}
-                                className="h-11"
+                                aria-invalid={fieldState.invalid}
+                                className="h-11 tabular-nums"
                             />
 
                             {fieldState.invalid && (
@@ -135,7 +130,7 @@ const EvaluationInformationsSection = ({
                 />
 
                 {/* Coefficient + note maximale */}
-                <div className="grid gap-5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                     <Controller
                         name="coefficient"
                         control={control}
@@ -148,6 +143,7 @@ const EvaluationInformationsSection = ({
                                 <Input
                                     id={field.name}
                                     type="number"
+                                    min={1}
                                     name={field.name}
                                     value={field.value ?? ''}
                                     ref={field.ref}
@@ -159,7 +155,8 @@ const EvaluationInformationsSection = ({
                                                 : Number(e.target.value),
                                         );
                                     }}
-                                    className="h-11"
+                                    aria-invalid={fieldState.invalid}
+                                    className="h-11 tabular-nums"
                                 />
 
                                 {fieldState.invalid && (
@@ -181,6 +178,7 @@ const EvaluationInformationsSection = ({
                                 <Input
                                     id={field.name}
                                     type="number"
+                                    min={1}
                                     name={field.name}
                                     value={field.value ?? ''}
                                     ref={field.ref}
@@ -192,7 +190,8 @@ const EvaluationInformationsSection = ({
                                                 : Number(e.target.value),
                                         );
                                     }}
-                                    className="h-11"
+                                    aria-invalid={fieldState.invalid}
+                                    className="h-11 tabular-nums"
                                 />
 
                                 {fieldState.invalid && (
@@ -202,7 +201,7 @@ const EvaluationInformationsSection = ({
                         )}
                     />
                 </div>
-            </CardContent>
+            </div>
         </Card>
     );
 };

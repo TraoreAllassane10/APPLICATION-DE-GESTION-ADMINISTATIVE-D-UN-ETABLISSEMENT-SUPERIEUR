@@ -8,6 +8,7 @@ import {
 } from '@/features/evaluations/validations/createEvaluationSchema';
 import { Periode } from '@/types';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Link } from '@inertiajs/react';
 import daysjs from 'dayjs';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
@@ -20,12 +21,15 @@ interface EvaluationFormProps {
     enseignements: Enseignement[];
     periodes: Periode[];
     type_evaluations: string[];
+    /** URL de la liste des évaluations (admin ou espace professeur) */
+    retourUrl: string;
 }
 
 const EvaluationForm = ({
     enseignements,
     periodes,
     type_evaluations,
+    retourUrl,
 }: EvaluationFormProps) => {
     const {
         control,
@@ -36,7 +40,7 @@ const EvaluationForm = ({
         resolver: zodResolver(createEvaluationSchema),
         defaultValues: {
             enseignement_id: '',
-            periode: 'semestre_1',
+            periode: '',
             type: '',
             titre: '',
             date: '',
@@ -57,6 +61,7 @@ const EvaluationForm = ({
         loading: ProfesseurLoading,
     } = useEvaluationProfesseur();
     const pathname = window.location.pathname;
+    const enCours = loading || ProfesseurLoading;
 
     const onSubmit = async (data: createEvaluationData) => {
         const formattedDate = daysjs(new Date(data.date)).format('YYYY-MM-DD');
@@ -87,7 +92,11 @@ const EvaluationForm = ({
     };
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="flex flex-col gap-6"
+            noValidate
+        >
             <EvaluationEnseignementSection
                 control={control}
                 enseignements={enseignements}
@@ -108,18 +117,18 @@ const EvaluationForm = ({
             )}
 
             <div className="flex items-center justify-end gap-3">
-                <Button type="button" variant="outline">
-                    Annuler
+                <Button type="button" variant="outline" asChild>
+                    <Link href={retourUrl}>Annuler</Link>
                 </Button>
 
-                <Button type="submit" disabled={loading}>
-                    {loading || ProfesseurLoading ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Button type="submit" disabled={enCours}>
+                    {enCours ? (
+                        <Loader2 className="size-4 animate-spin" aria-hidden />
                     ) : (
-                        <CheckCircle2 className="mr-2 h-4 w-4" />
+                        <CheckCircle2 className="size-4" aria-hidden />
                     )}
-                    {loading || ProfesseurLoading
-                        ? "Création d'evaluation..."
+                    {enCours
+                        ? "Création de l'évaluation…"
                         : "Créer l'évaluation"}
                 </Button>
             </div>

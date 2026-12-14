@@ -42,7 +42,9 @@ const EnseignementPage = () => {
     const [filtreNiveau, setFiltreNiveau] = useState('');
 
     const [open, setOpen] = useState(false);
-    const [gererEnseignementId, setGererEnseignementId] = useState<number | null>(null);
+    const [gererEnseignementId, setGererEnseignementId] = useState<
+        number | null
+    >(null);
     const [selectedId, setSelectedId] = useState<number | null>(null);
 
     const hasFilters = filtreProfesseur || filtreCours || filtreNiveau;
@@ -73,14 +75,15 @@ const EnseignementPage = () => {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Enseignements" />
 
-            <div className="space-y-6 p-6">
-                <div className="flex items-start justify-between">
+            <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 p-6 lg:p-8">
+                {/* En-tête de page */}
+                <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
+                        <h1 className="text-2xl font-bold tracking-tight text-chart-3 dark:text-foreground">
                             Gestion des enseignements
                         </h1>
-                        <p className="mt-0.5 text-sm text-muted-foreground">
-                            Visualiser et gerer tous les enseignements .
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Visualiser et gérer tous les enseignements.
                         </p>
                     </div>
 
@@ -89,9 +92,9 @@ const EnseignementPage = () => {
                             setGererEnseignementId(null);
                             setOpen(true);
                         }}
-                        className="gap-2 transition duration-300 hover:bg-red-700"
+                        className="gap-2"
                     >
-                        <PlusCircle className="h-4 w-4" />
+                        <PlusCircle className="size-4" aria-hidden="true" />
                         Assigner une classe à un enseignant
                     </Button>
                 </div>
@@ -122,7 +125,9 @@ const EnseignementPage = () => {
                     hasFilters={hasFilters}
                     reset={reset}
                     onSearch={handleSearch}
-                    totalEnseignement={enseignements.data.length}
+                    totalEnseignement={
+                        enseignements.total ?? enseignements.data.length
+                    }
                 />
 
                 {/* Liste des enseignements */}
