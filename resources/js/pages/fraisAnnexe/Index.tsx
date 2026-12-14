@@ -38,7 +38,7 @@ const Index = () => {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Frais annexes" />
 
-            <div className="space-y-5 p-6">
+            <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 p-6 lg:p-8">
                 <FraisAnnexeHeader
                     annees={annees}
                     anneesDejaConfigurees={anneesDejaConfigurees}

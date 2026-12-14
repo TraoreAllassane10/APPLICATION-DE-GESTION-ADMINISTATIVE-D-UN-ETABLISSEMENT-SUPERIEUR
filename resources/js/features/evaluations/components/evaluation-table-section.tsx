@@ -16,13 +16,14 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 import { EvaluationData } from '@/pages/evaluation/Index';
 import { Link } from '@inertiajs/react';
+import dayjs from 'dayjs';
 import {
-    BookOpen,
     ChevronDown,
+    ClipboardList,
     Eye,
-    GraduationCap,
     PenBox,
     Pencil,
     Trash2,
@@ -34,6 +35,20 @@ interface EvaluationTableSectionProps {
     evaluations: EvaluationData;
 }
 
+const enTete = 'h-auto px-6 py-3 text-xs text-secondary-foreground';
+const cellule = 'px-6 py-3 text-sm';
+
+// Couleur de la pastille selon le type d'évaluation (TypeEvaluationEnum)
+const styleType: Record<string, string> = {
+    Interrogation:
+        'bg-blue-50 text-blue-800 dark:bg-blue-950 dark:text-blue-200',
+    Devoir: 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200',
+    Examen: 'bg-pink-50 text-pink-800 dark:bg-pink-950 dark:text-pink-200',
+};
+
+const pastille =
+    'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium';
+
 const EvaluationTableSection = ({
     evaluations,
 }: EvaluationTableSectionProps) => {
@@ -44,9 +59,10 @@ const EvaluationTableSection = ({
     } = useEvaluationProfesseur();
 
     const pathname = window.location.pathname;
+    const estProfesseur = pathname.startsWith('/professeur');
 
     const handleDelete = async (id: number) => {
-        if (pathname.startsWith('/professeur')) {
+        if (estProfesseur) {
             await professeurDeleteEvaluation(id);
 
             return;
@@ -54,178 +70,216 @@ const EvaluationTableSection = ({
         await deleteEvaluation(id);
     };
 
-    if (!evaluations.data || evaluations.data.length === 0) {
-        return (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-16 text-center text-muted-foreground">
-                <BookOpen className="mb-3 h-12 w-12 opacity-20" />
-                <p className="text-sm font-medium">Aucune évaluation trouvée</p>
-                <p className="mt-1 text-xs">
-                    Modifiez vos filtres ou créez une nouvelle évaluation.
-                </p>
-            </div>
-        );
-    }
+    const lignes = evaluations.data ?? [];
+    const links = evaluations.links ?? [];
 
     return (
-        <>
-            <Card className="overflow-hidden shadow-sm">
-                <Table>
-                    <TableHeader>
-                        <TableRow className="bg-muted/40 hover:bg-muted/40">
-                            <TableHead>Titre</TableHead>
-                            <TableHead>Type</TableHead>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Note maximale</TableHead>
-                            <TableHead>Coefficient</TableHead>
-                            <TableHead>Matière</TableHead>
-                            <TableHead>Période</TableHead>
-
-                            <TableHead className="w-[100px]" />
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {evaluations.data.length === 0 ? (
-                            <TableRow>
-                                <TableCell
-                                    colSpan={7}
-                                    className="h-48 text-center"
-                                >
-                                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                                        <GraduationCap className="h-10 w-10 opacity-20" />
-                                        <p className="text-sm">
-                                            Aucune evaluation trouvée.
+        <Card
+            role="region"
+            aria-label="Liste des évaluations"
+            className="gap-0 overflow-hidden rounded-lg py-0 shadow-sm"
+        >
+            <Table>
+                <TableHeader>
+                    <TableRow className="bg-muted hover:bg-muted">
+                        <TableHead className={enTete}>Titre</TableHead>
+                        <TableHead className={enTete}>Type</TableHead>
+                        <TableHead className={enTete}>Date</TableHead>
+                        <TableHead className={enTete}>Barème</TableHead>
+                        <TableHead className={enTete}>Coeff.</TableHead>
+                        <TableHead className={enTete}>Matière</TableHead>
+                        <TableHead className={enTete}>Période</TableHead>
+                        <TableHead className={cn(enTete, 'w-[120px]')}>
+                            <span className="sr-only">Actions</span>
+                        </TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {lignes.length === 0 ? (
+                        <TableRow className="hover:bg-transparent">
+                            <TableCell colSpan={8} className="py-16">
+                                <div className="flex flex-col items-center gap-3 text-center">
+                                    <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                                        <ClipboardList
+                                            className="size-6"
+                                            aria-hidden
+                                        />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-medium">
+                                            Aucune évaluation trouvée
+                                        </p>
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            Modifiez vos filtres ou créez une
+                                            nouvelle évaluation.
                                         </p>
                                     </div>
-                                </TableCell>
-                            </TableRow>
-                        ) : (
-                            evaluations.data.map((evaluation) => {
-                                const lienModification = pathname.startsWith(
-                                    '/professeur',
-                                )
-                                    ? `/professeur/evaluations/${evaluation.id}/edit`
-                                    : `/evaluations/${evaluation.id}/edit`;
+                                </div>
+                            </TableCell>
+                        </TableRow>
+                    ) : (
+                        lignes.map((evaluation) => {
+                            const lienModification = estProfesseur
+                                ? `/professeur/evaluations/${evaluation.id}/edit`
+                                : `/evaluations/${evaluation.id}/edit`;
 
-                                const lienSaisieNote = pathname.startsWith(
-                                    '/professeur',
-                                )
-                                    ? `/professeur/notes/${evaluation.id}/create-note`
-                                    : `/notes/${evaluation.id}/create-note`;
+                            const lienSaisieNote = estProfesseur
+                                ? `/professeur/notes/${evaluation.id}/create-note`
+                                : `/notes/${evaluation.id}/create-note`;
 
-                                return (
-                                    <TableRow
-                                        key={evaluation.id}
-                                        className="group"
+                            return (
+                                <TableRow key={evaluation.id} className="group">
+                                    <TableCell
+                                        className={cn(cellule, 'font-medium')}
                                     >
-                                        <TableCell className="space-x-1">
-                                            {evaluation.titre}
-                                        </TableCell>
+                                        {evaluation.titre}
+                                    </TableCell>
 
-                                        <TableCell>{evaluation.type}</TableCell>
+                                    <TableCell className={cellule}>
+                                        <span
+                                            className={cn(
+                                                pastille,
+                                                styleType[evaluation.type] ??
+                                                    'bg-muted text-secondary-foreground',
+                                            )}
+                                        >
+                                            {evaluation.type}
+                                        </span>
+                                    </TableCell>
 
-                                        <TableCell>{evaluation.date}</TableCell>
+                                    <TableCell
+                                        className={cn(
+                                            cellule,
+                                            'text-muted-foreground tabular-nums',
+                                        )}
+                                    >
+                                        {evaluation.date
+                                            ? dayjs(evaluation.date).format(
+                                                  'DD/MM/YYYY',
+                                              )
+                                            : '—'}
+                                    </TableCell>
 
-                                        <TableCell>
-                                            {evaluation.note_maximale}
-                                        </TableCell>
+                                    <TableCell
+                                        className={cn(cellule, 'tabular-nums')}
+                                    >
+                                        / {evaluation.note_maximale}
+                                    </TableCell>
 
-                                        <TableCell>
-                                            {evaluation.coefficient}
-                                        </TableCell>
+                                    <TableCell
+                                        className={cn(cellule, 'tabular-nums')}
+                                    >
+                                        {evaluation.coefficient}
+                                    </TableCell>
 
-                                        <TableCell>
-                                            {evaluation.enseignement.cours.nom}
-                                        </TableCell>
+                                    <TableCell className={cellule}>
+                                        {evaluation.enseignement?.cours?.nom ??
+                                            '—'}
+                                    </TableCell>
 
-                                        <TableCell>
-                                            {
-                                                evaluation.periode_academique
-                                                    .libelle
-                                            }
-                                        </TableCell>
+                                    <TableCell className={cellule}>
+                                        {evaluation.periode_academique ? (
+                                            <span
+                                                className={cn(
+                                                    pastille,
+                                                    'bg-muted text-secondary-foreground',
+                                                )}
+                                            >
+                                                {
+                                                    evaluation
+                                                        .periode_academique
+                                                        .libelle
+                                                }
+                                            </span>
+                                        ) : (
+                                            '—'
+                                        )}
+                                    </TableCell>
 
-                                        <TableCell>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        className="h-8 gap-1 opacity-0 transition-opacity group-hover:opacity-100"
-                                                    >
-                                                        Actions{' '}
-                                                        <ChevronDown className="h-3 w-3" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent
-                                                    align="end"
-                                                    className="w-48"
+                                    <TableCell
+                                        className={cn(cellule, 'text-right')}
+                                    >
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    aria-label={`Actions pour ${evaluation.titre}`}
+                                                    className="h-8 gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
                                                 >
-                                                    <DropdownMenuItem asChild>
-                                                        <Link
-                                                            href={
-                                                                lienSaisieNote
-                                                            }
-                                                            className="w-full"
-                                                        >
-                                                            {pathname.startsWith(
-                                                                '/professeur',
-                                                            ) ? (
-                                                                <>
-                                                                    <Pencil />
-                                                                    Saisir les
-                                                                    notes
-                                                                </>
-                                                            ) : (
-                                                                <>
-                                                                    <Eye />
-                                                                    Consulter
-                                                                    les notes
-                                                                </>
-                                                            )}
-                                                        </Link>
-                                                    </DropdownMenuItem>
-
-                                                    <DropdownMenuItem asChild>
-                                                        <Link
-                                                            href={
-                                                                lienModification
-                                                            }
-                                                        >
-                                                            <PenBox className="h-4 w-4" />
-                                                            Modifier
-                                                        </Link>
-                                                    </DropdownMenuItem>
-
-                                                    <DropdownMenuSeparator />
-
-                                                    <DropdownMenuItem
-                                                        onClick={() =>
-                                                            handleDelete(
-                                                                evaluation.id,
-                                                            )
-                                                        }
-                                                        className="cursor-pointer gap-2 text-destructive focus:text-destructive"
-                                                        disabled={
-                                                            loadingProfesseur ||
-                                                            loading
-                                                        }
+                                                    Actions
+                                                    <ChevronDown
+                                                        className="size-3"
+                                                        aria-hidden
+                                                    />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent
+                                                align="end"
+                                                className="w-48"
+                                            >
+                                                <DropdownMenuItem asChild>
+                                                    <Link
+                                                        href={lienSaisieNote}
+                                                        className="w-full"
                                                     >
-                                                        <Trash2 className="h-4 w-4" />{' '}
-                                                        Supprimer
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </TableCell>
-                                    </TableRow>
-                                );
-                            })
-                        )}
-                    </TableBody>
+                                                        {estProfesseur ? (
+                                                            <>
+                                                                <Pencil />
+                                                                Saisir les notes
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <Eye />
+                                                                Consulter les
+                                                                notes
+                                                            </>
+                                                        )}
+                                                    </Link>
+                                                </DropdownMenuItem>
 
-                    <PaginationLinks links={evaluations.links!} />
-                </Table>
-            </Card>
-        </>
+                                                <DropdownMenuItem asChild>
+                                                    <Link
+                                                        href={lienModification}
+                                                    >
+                                                        <PenBox className="size-4" />
+                                                        Modifier
+                                                    </Link>
+                                                </DropdownMenuItem>
+
+                                                <DropdownMenuSeparator />
+
+                                                <DropdownMenuItem
+                                                    onClick={() =>
+                                                        handleDelete(
+                                                            evaluation.id,
+                                                        )
+                                                    }
+                                                    className="cursor-pointer gap-2 text-destructive focus:text-destructive"
+                                                    disabled={
+                                                        loadingProfesseur ||
+                                                        loading
+                                                    }
+                                                >
+                                                    <Trash2 className="size-4" />
+                                                    Supprimer
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </TableCell>
+                                </TableRow>
+                            );
+                        })
+                    )}
+                </TableBody>
+            </Table>
+
+            {links.length > 3 && (
+                <div className="border-t px-6 pb-3">
+                    <PaginationLinks links={links} />
+                </div>
+            )}
+        </Card>
     );
 };
 

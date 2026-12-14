@@ -5,7 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Filiere } from '@/features/filiere/types/filiere.types';
-import { Form } from '@inertiajs/react';
+import { filiere as filiereIndex } from '@/routes';
+import { Form, Link } from '@inertiajs/react';
 import toast from 'react-hot-toast';
 
 interface FiliereEditFormProps {
@@ -18,14 +19,14 @@ export default function FiliereEditForm({ filiere }: FiliereEditFormProps) {
         <Form
             {...FiliereController.update.form(filiere.id)}
             onSuccess={() => toast.success('Filière modifiée avec succès !')}
-            className="space-y-6"
+            className="flex flex-col gap-6"
         >
             {({ errors, processing }) => (
                 <>
-                    <div className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-2">
                         <Label
                             htmlFor="filiere-nom"
-                            className="text-md font-semibold"
+                            className="text-sm font-medium text-foreground"
                         >
                             Nom de la filière
                         </Label>
@@ -35,12 +36,20 @@ export default function FiliereEditForm({ filiere }: FiliereEditFormProps) {
                             defaultValue={filiere.nom}
                             required
                             aria-invalid={!!errors.nom}
+                            className="h-10"
                         />
                         <InputError message={errors.nom} />
                     </div>
 
-                    <div className="flex justify-end">
-                        <Button type="submit" disabled={processing}>
+                    <div className="flex items-center justify-end gap-2 border-t pt-4">
+                        <Button variant="outline" asChild>
+                            <Link href={filiereIndex().url}>Annuler</Link>
+                        </Button>
+                        <Button
+                            type="submit"
+                            disabled={processing}
+                            className="px-6"
+                        >
                             {processing && <Spinner />}
                             Mettre à jour
                         </Button>

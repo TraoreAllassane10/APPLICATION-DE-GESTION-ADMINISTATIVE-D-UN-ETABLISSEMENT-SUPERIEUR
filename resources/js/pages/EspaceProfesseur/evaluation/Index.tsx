@@ -15,6 +15,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 export interface EvaluationData {
     data: Evaluation[];
     meta: Meta;
+    total?: number;
     links?: Array<{ url: string | null; label: string; active: boolean }>;
 }
 
@@ -33,12 +34,12 @@ interface EvaluationProps {
 export default function Index() {
     const { evaluations, enseignements, periodes } =
         usePage<EvaluationProps>().props;
-        
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Gestion des évaluations" />
 
-            <div className="space-y-6 p-6">
+            <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 p-6 lg:p-8">
                 {/* En-tête */}
                 <HeaderSection />
 
@@ -46,6 +47,9 @@ export default function Index() {
                 <EvaluationFiltresSection
                     enseignements={enseignements}
                     periodes={periodes}
+                    totalEvaluations={
+                        evaluations.total ?? evaluations.data?.length ?? 0
+                    }
                 />
 
                 {/* Liste des évaluations & Pagination */}

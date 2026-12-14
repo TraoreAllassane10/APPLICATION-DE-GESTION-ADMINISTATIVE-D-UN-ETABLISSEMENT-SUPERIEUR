@@ -14,6 +14,7 @@ import { Spinner } from '@/components/ui/spinner';
 import FraisAnnexeFormFields from '@/features/fraisAnnexe/components/FraisAnnexeFormFields';
 import { AnneeOption } from '@/features/fraisAnnexe/types/fraisAnnexe.types';
 import { Form } from '@inertiajs/react';
+import { CirclePlus } from 'lucide-react';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 
@@ -46,6 +47,7 @@ export default function FraisAnnexeCreateSheet({
         <Sheet open={ouvert} onOpenChange={setOuvert}>
             <SheetTrigger asChild>
                 <Button className="cursor-pointer">
+                    <CirclePlus aria-hidden="true" />
                     Définir des frais annexes
                 </Button>
             </SheetTrigger>

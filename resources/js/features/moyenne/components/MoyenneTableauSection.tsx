@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
     NativeSelect,
@@ -16,7 +16,7 @@ import {
 import { SharedData } from '@/types';
 import { formatRang } from '@/utils/util';
 import { Link, usePage } from '@inertiajs/react';
-import { Check, Edit2, X } from 'lucide-react';
+import { Check, Pencil, X } from 'lucide-react';
 import { useState } from 'react';
 import { appreciations } from '../constants/data';
 import { Moyenne } from '../types/moyennes.types';
@@ -45,227 +45,227 @@ const MoyenneTableauSection = ({
     );
 
     return (
-        <Card>
+        <Card
+            role="region"
+            aria-label="Tableau des moyennes"
+            className="gap-0 overflow-hidden rounded-lg py-0 shadow-sm"
+        >
             {isInspecteur && (
-                <CardHeader>
-                    <div className="flex items-center gap-2">
-                        <h1 className="text-md font-medium tracking-wide">
-                            Coefficient dans le bulletin :
-                        </h1>
+                <div className="flex flex-wrap items-center gap-3 border-b px-6 py-4">
+                    <label
+                        htmlFor="coefficient-bulletin"
+                        className="text-sm font-medium"
+                    >
+                        Coefficient dans le bulletin :
+                    </label>
+                    <div className="inline-flex items-center gap-2">
                         <Input
+                            id="coefficient-bulletin"
                             type="number"
                             value={coefficient}
                             onChange={(e) =>
                                 onChangeCoefficient(e.target.value)
                             }
                             disabled={!isEditCoefficient}
-                            className="w-[100px]"
+                            className="w-24 tabular-nums disabled:bg-muted disabled:opacity-100"
                         />
                         {!isEditCoefficient ? (
                             <Button
                                 variant="outline"
                                 size="icon"
+                                aria-label="Modifier le coefficient dans le bulletin"
                                 onClick={() => setIsEditCoefficient(true)}
                             >
-                                <Edit2 className="h-4 w-4" />
+                                <Pencil className="size-4 text-muted-foreground" />
                             </Button>
                         ) : (
-                            <div className="flex items-center gap-2">
+                            <>
                                 <Button
                                     variant="outline"
                                     size="icon"
+                                    aria-label="Enregistrer le coefficient"
                                     onClick={async () => {
                                         await onUpdateCoefficient();
                                         setIsEditCoefficient(false);
                                     }}
                                 >
-                                    <Check className="h-4 w-4 text-emerald-600" />
+                                    <Check className="size-4 text-emerald-600" />
                                 </Button>
                                 <Button
                                     variant="outline"
                                     size="icon"
+                                    aria-label="Annuler la modification du coefficient"
                                     onClick={() => setIsEditCoefficient(false)}
                                 >
-                                    <X className="h-4 w-4 text-red-600" />
+                                    <X className="size-4 text-destructive" />
                                 </Button>
-                            </div>
+                            </>
                         )}
                     </div>
-                </CardHeader>
+                </div>
             )}
 
-            <CardContent className="p-0">
-                <div className="overflow-x-auto">
-                    <Table>
-                        <TableHeader>
-                            <TableRow className="bg-muted/40 hover:bg-muted/40">
-                                <TableHead className="w-[52px] text-center">
-                                    N°
+            <div className="overflow-x-auto">
+                <Table>
+                    <TableHeader>
+                        <TableRow className="bg-muted hover:bg-muted">
+                            <TableHead className="w-[52px] px-6">N°</TableHead>
+                            <TableHead>Nom et Prénom</TableHead>
+
+                            {moyennes[0]?.evaluations?.map((_, index) => (
+                                <TableHead key={index} className="text-center">
+                                    Éval. {index + 1}
                                 </TableHead>
-                                <TableHead>Nom et Prénom</TableHead>
+                            ))}
 
-                                {moyennes[0]?.evaluations?.map((_, index) => (
-                                    <TableHead
-                                        key={index}
-                                        className="text-center"
-                                    >
-                                        Évaluation {index + 1}
-                                    </TableHead>
-                                ))}
+                            <TableHead className="text-center">
+                                Total points
+                            </TableHead>
+                            <TableHead className="text-center">
+                                Moyenne
+                            </TableHead>
+                            <TableHead className="text-center">Rang</TableHead>
+                            <TableHead className="px-6 text-center">
+                                Appréciation
+                            </TableHead>
+                        </TableRow>
+                    </TableHeader>
 
-                                <TableHead className="text-center">
-                                    Total des points (avec coeff.)
-                                </TableHead>
-                                <TableHead className="text-center font-semibold">
-                                    Moyenne
-                                </TableHead>
-                                <TableHead className="text-center">
-                                    Rang
-                                </TableHead>
-                                <TableHead className="text-center">
-                                    Appréciation
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
+                    <TableBody>
+                        {moyennes.map((moyenne, index) => (
+                            <TableRow key={moyenne.id}>
+                                <TableCell className="px-6 text-muted-foreground tabular-nums">
+                                    {index + 1}
+                                </TableCell>
 
-                        <TableBody>
-                            {moyennes.map((moyenne, index) => (
-                                <TableRow
-                                    key={moyenne.id}
-                                    className={
-                                        moyenne.moyenne !== null &&
-                                        moyenne.moyenne < 10
-                                            ? 'bg-red-50/50 dark:bg-red-950/10'
-                                            : ''
-                                    }
-                                >
-                                    <TableCell className="text-center text-sm text-muted-foreground">
-                                        {index + 1}
-                                    </TableCell>
+                                <TableCell className="font-medium">
+                                    {moyenne.nom} {moyenne.prenom}
+                                </TableCell>
 
-                                    <TableCell>
-                                        <span className="font-medium">
-                                            {moyenne.nom} {moyenne.prenom}
-                                        </span>
-                                    </TableCell>
+                                {moyenne.evaluations.map((evaluation) => {
+                                    const isEliminatoire =
+                                        (evaluation.note !== null &&
+                                            evaluation.note < 10 &&
+                                            evaluation.note_maximale === 20) ||
+                                        (evaluation.note !== null &&
+                                            evaluation.note < 5 &&
+                                            evaluation.note_maximale === 10);
 
-                                    {moyenne.evaluations.map((evaluation) => {
-                                        const isEliminatoire =
-                                            (evaluation.note !== null &&
-                                                evaluation.note < 10 &&
-                                                evaluation.note_maximale ===
-                                                    20) ||
-                                            (evaluation.note !== null &&
-                                                evaluation.note < 5 &&
-                                                evaluation.note_maximale ===
-                                                    10);
-
-                                        return (
-                                            <TableCell
-                                                key={evaluation.id}
-                                                className="text-center"
-                                            >
-                                                <Link
-                                                    href={`/notes/${evaluation.id}/create-note`}
-                                                >
-                                                    <span
-                                                        className={
-                                                            evaluation.note ===
-                                                            null
-                                                                ? 'text-muted-foreground'
-                                                                : isEliminatoire
-                                                                  ? 'font-medium text-red-600 dark:text-red-400'
-                                                                  : 'font-medium'
-                                                        }
-                                                    >
-                                                        {evaluation.note ??
-                                                            'NC'}
-                                                    </span>
-
-                                                    {evaluation.note !==
-                                                        null && (
-                                                        <>
-                                                            <span>
-                                                                /
-                                                                {
-                                                                    evaluation.note_maximale
-                                                                }
-                                                            </span>
-                                                            <span className="ml-1.5 inline-flex items-center text-xs font-semibold text-amber-600">
-                                                                x
-                                                                {
-                                                                    evaluation.coefficient
-                                                                }
-                                                            </span>
-                                                        </>
-                                                    )}
-                                                </Link>
-                                            </TableCell>
-                                        );
-                                    })}
-
-                                    <TableCell className="text-center">
-                                        {moyenne.evaluations.length > 0
-                                            ? `${moyenne.total_notes} / ${moyenne.diviseur}`
-                                            : '—'}
-                                    </TableCell>
-
-                                    <TableCell className="text-center">
-                                        <span
-                                            className={`font-medium ${
-                                                moyenne.moyenne === null
-                                                    ? 'text-muted-foreground'
-                                                    : moyenne.moyenne >= 10
-                                                      ? 'text-emerald-600 dark:text-emerald-400'
-                                                      : 'text-red-600 dark:text-red-400'
-                                            }`}
+                                    return (
+                                        <TableCell
+                                            key={evaluation.id}
+                                            className="text-center tabular-nums"
                                         >
-                                            {formatNote(moyenne.moyenne)}
-                                        </span>
-                                    </TableCell>
+                                            <Link
+                                                href={`/notes/${evaluation.id}/create-note`}
+                                                className="rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                            >
+                                                <span
+                                                    className={
+                                                        evaluation.note === null
+                                                            ? 'text-muted-foreground'
+                                                            : isEliminatoire
+                                                              ? 'text-destructive'
+                                                              : ''
+                                                    }
+                                                >
+                                                    {evaluation.note ?? 'NC'}
+                                                </span>
 
-                                    <TableCell className="text-center">
-                                        {moyenne.moyenne !== null
-                                            ? formatRang(Number(moyenne.rang))
-                                            : '—'}
-                                    </TableCell>
+                                                {evaluation.note !== null && (
+                                                    <>
+                                                        <span>
+                                                            /
+                                                            {
+                                                                evaluation.note_maximale
+                                                            }
+                                                        </span>
+                                                        <span className="ml-1 text-xs font-medium text-amber-700 dark:text-amber-400">
+                                                            ×
+                                                            {
+                                                                evaluation.coefficient
+                                                            }
+                                                        </span>
+                                                    </>
+                                                )}
+                                            </Link>
+                                        </TableCell>
+                                    );
+                                })}
 
-                                    <TableCell className="text-center">
-                                        {isInspecteur ? (
-                                            
-                                            <span className={`${formatAppreciation(moyenne.appreciation)} px-4 py-1 text-sm font-bold rounded-full`}>
+                                <TableCell className="text-center tabular-nums">
+                                    {moyenne.evaluations.length > 0
+                                        ? `${moyenne.total_notes} / ${moyenne.diviseur}`
+                                        : '—'}
+                                </TableCell>
+
+                                <TableCell className="text-center">
+                                    <span
+                                        className={`font-semibold tabular-nums ${
+                                            moyenne.moyenne === null
+                                                ? 'text-muted-foreground'
+                                                : moyenne.moyenne >= 10
+                                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                                  : 'text-destructive'
+                                        }`}
+                                    >
+                                        {formatNote(moyenne.moyenne)}
+                                    </span>
+                                </TableCell>
+
+                                <TableCell className="text-center tabular-nums">
+                                    {moyenne.moyenne !== null
+                                        ? formatRang(Number(moyenne.rang))
+                                        : '—'}
+                                </TableCell>
+
+                                <TableCell className="px-6 text-center">
+                                    {isInspecteur ? (
+                                        moyenne.appreciation ? (
+                                            <span
+                                                className={`${formatAppreciation(moyenne.appreciation)} inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium`}
+                                            >
                                                 {moyenne.appreciation}
                                             </span>
                                         ) : (
-                                            <NativeSelect
-                                                onChange={(e) =>
-                                                    onUpdateAppreciation(
-                                                        moyenne.moyenne_id,
-                                                        e.target.value,
-                                                    )
-                                                }
-                                            >
-                                                <NativeSelectOption value=""></NativeSelectOption>
+                                            <span className="text-muted-foreground">
+                                                —
+                                            </span>
+                                        )
+                                    ) : (
+                                        <NativeSelect
+                                            aria-label={`Appréciation de ${moyenne.nom} ${moyenne.prenom}`}
+                                            onChange={(e) =>
+                                                onUpdateAppreciation(
+                                                    moyenne.moyenne_id,
+                                                    e.target.value,
+                                                )
+                                            }
+                                        >
+                                            <NativeSelectOption value=""></NativeSelectOption>
 
-                                                {appreciations.map(
-                                                    (appreciation) => (
-                                                        <NativeSelectOption
-                                                            value={appreciation}
-                                                            selected={moyenne.appreciation == appreciation}
-                                                        >
-                                                            {appreciation}
-                                                        </NativeSelectOption>
-                                                    ),
-                                                )}
-                                            </NativeSelect>
-                                        )}
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </div>
-            </CardContent>
+                                            {appreciations.map(
+                                                (appreciation) => (
+                                                    <NativeSelectOption
+                                                        key={appreciation}
+                                                        value={appreciation}
+                                                        selected={
+                                                            moyenne.appreciation ==
+                                                            appreciation
+                                                        }
+                                                    >
+                                                        {appreciation}
+                                                    </NativeSelectOption>
+                                                ),
+                                            )}
+                                        </NativeSelect>
+                                    )}
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </div>
         </Card>
     );
 };

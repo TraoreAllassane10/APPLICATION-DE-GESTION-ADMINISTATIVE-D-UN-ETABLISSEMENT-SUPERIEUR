@@ -1,6 +1,6 @@
-import { Cours } from "@/features/cours/types/cours.types";
-import { Professeur } from "@/features/professeur/types/professeur.types";
-import { DataNiveau, Meta } from "@/types";
+import { Cours } from '@/features/cours/types/cours.types';
+import { Professeur } from '@/features/professeur/types/professeur.types';
+import { DataNiveau } from '@/types';
 
 export interface EnseignementNiveauPivot {
     enseignement_id?: number;
@@ -22,6 +22,7 @@ export interface Enseignement {
 export interface EnseignementData {
     data: Enseignement[];
     links: any;
+    total?: number;
 }
 
 export interface ClasseCoeffPayload {

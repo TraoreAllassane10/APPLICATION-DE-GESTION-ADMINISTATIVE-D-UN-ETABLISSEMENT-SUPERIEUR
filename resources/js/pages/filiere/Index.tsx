@@ -36,44 +36,57 @@ interface IndexProps {
 
 const Index = ({ filieres }: IndexProps) => {
     const [aSupprimer, setASupprimer] = useState<Filiere | null>(null);
+    const total = filieres.data.length;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Filières" />
-            <div className="space-y-6 p-6">
-                {/* Entête et bouton d'ajout */}
-                <div className="my-2 flex place-items-center justify-between">
+            <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 p-6 lg:p-8">
+                {/* En-tête de page et bouton d'ajout */}
+                <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-bold">
+                        <h1 className="text-2xl font-bold tracking-tight text-chart-3 dark:text-foreground">
                             Gestion des filières
                         </h1>
-                        <p className="mt-0.5 text-sm text-muted-foreground">
-                            Gérez les filières. ({filieres.data.length}{' '}
-                            trouvées)
+                        <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+                            Gérez les filières. ({total}{' '}
+                            {total > 1 ? 'trouvées' : 'trouvée'})
                         </p>
                     </div>
 
                     <FiliereCreateSheet />
                 </div>
 
-                <Card className="overflow-hidden shadow-sm">
+                {/* Tableau des filières */}
+                <Card
+                    role="region"
+                    aria-label="Liste des filières"
+                    className="gap-0 overflow-hidden rounded-lg py-0 shadow-sm"
+                >
                     <Table>
                         <TableHeader>
-                            <TableRow className="bg-muted/40 hover:bg-muted/40">
-                                <TableHead>Libellé</TableHead>
-                                <TableHead className="w-[80px]" />
+                            <TableRow className="bg-muted hover:bg-muted">
+                                <TableHead className="h-auto px-6 py-3 text-xs text-secondary-foreground">
+                                    Libellé
+                                </TableHead>
+                                <TableHead className="h-auto w-[80px] px-6 py-3" />
                             </TableRow>
                         </TableHeader>
 
                         <TableBody>
-                            {filieres.data.length === 0 ? (
-                                <TableRow>
+                            {total === 0 ? (
+                                <TableRow className="hover:bg-transparent">
                                     <TableCell
                                         colSpan={2}
                                         className="h-48 text-center"
                                     >
-                                        <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                                            <GraduationCap className="h-10 w-10 opacity-20" />
+                                        <div className="flex flex-col items-center gap-3 text-muted-foreground">
+                                            <div className="flex size-12 items-center justify-center rounded-full bg-muted">
+                                                <GraduationCap
+                                                    className="size-6"
+                                                    aria-hidden="true"
+                                                />
+                                            </div>
                                             <p className="text-sm">
                                                 Aucune filière enregistrée.
                                             </p>
@@ -84,13 +97,13 @@ const Index = ({ filieres }: IndexProps) => {
                                 filieres.data.map((filiere) => (
                                     <TableRow
                                         key={filiere.id}
-                                        className="group"
+                                        className="group hover:bg-background"
                                     >
-                                        <TableCell className="text-md font-medium">
+                                        <TableCell className="px-6 py-3 text-sm whitespace-normal text-foreground">
                                             {filiere.nom}
                                         </TableCell>
 
-                                        <TableCell>
+                                        <TableCell className="px-6 py-3">
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
                                                     <Button
