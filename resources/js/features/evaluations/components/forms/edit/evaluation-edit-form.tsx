@@ -7,6 +7,7 @@ import {
     updateEvaluationSchema,
 } from '@/features/evaluations/validations/updateEvaluationSchema';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Link } from '@inertiajs/react';
 import dayjs from 'dayjs';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
@@ -15,11 +16,13 @@ import EvaluationEditInformationsSection from './evaluation-edit-informations-se
 interface EvaluationFormProps {
     evaluation: Evaluation;
     type_evaluations: string[];
+    retourUrl: string;
 }
 
 const EvaluationEditForm = ({
     evaluation,
     type_evaluations,
+    retourUrl,
 }: EvaluationFormProps) => {
     const {
         control,
@@ -42,6 +45,8 @@ const EvaluationEditForm = ({
         loading: professeurLoading,
     } = useEvaluationProfesseur();
 
+    const enCours = isSubmitting || loading || professeurLoading;
+
     const pathname = window.location.pathname;
 
     const onSubmit = async (data: updateEvaluationData) => {
@@ -55,7 +60,7 @@ const EvaluationEditForm = ({
                 type: data.type,
                 date: formattedDate,
             });
-            
+
             return;
         }
 
@@ -69,25 +74,29 @@ const EvaluationEditForm = ({
     };
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="flex flex-col gap-6"
+            noValidate
+        >
             <EvaluationEditInformationsSection
                 control={control}
                 type_evaluations={type_evaluations}
             />
 
-            <div className="flex items-center justify-end gap-3">
-                <Button type="button" variant="outline">
-                    Annuler
+            <div className="flex flex-wrap items-center justify-end gap-3">
+                <Button type="button" variant="outline" asChild>
+                    <Link href={retourUrl}>Annuler</Link>
                 </Button>
 
-                <Button type="submit" disabled={loading}>
-                    {isSubmitting || loading || professeurLoading ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Button type="submit" disabled={enCours}>
+                    {enCours ? (
+                        <Loader2 className="size-4 animate-spin" aria-hidden />
                     ) : (
-                        <CheckCircle2 className="mr-2 h-4 w-4" />
+                        <CheckCircle2 className="size-4" aria-hidden />
                     )}
-                    {isSubmitting || loading || professeurLoading
-                        ? "Modification d'evaluation..."
+                    {enCours
+                        ? "Modification de l'évaluation…"
                         : "Modifier l'évaluation"}
                 </Button>
             </div>

@@ -10,10 +10,12 @@ interface FraisAnnexeHeaderProps {
 // Entête de la page des frais annexes : titre et bouton de création
 export default function FraisAnnexeHeader(props: FraisAnnexeHeaderProps) {
     return (
-        <div className="my-2 flex place-items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-                <h1 className="text-2xl font-bold">Frais annexes</h1>
-                <p className="text-sm text-muted-foreground">
+                <h1 className="text-2xl font-bold tracking-tight text-chart-3 dark:text-foreground">
+                    Frais annexes
+                </h1>
+                <p className="mt-1 text-sm text-muted-foreground">
                     Montant ajouté à la scolarité de chaque inscription, défini
                     par année.
                 </p>

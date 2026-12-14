@@ -32,12 +32,18 @@ const Index = ({ utilisateurs, roles }: IndexProps) => {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Utilisateurs" />
-            <div className="space-y-6 p-6">
+            <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 p-6 lg:p-8">
                 {/* Entête et bouton d'ajout */}
-                <div className="my-2 flex place-items-center justify-between">
-                    <h1 className="text-2xl font-bold">
-                        Gestion des utilisateurs
-                    </h1>
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl font-bold tracking-tight text-chart-3 dark:text-foreground">
+                            Gestion des utilisateurs
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Gérez les comptes d'accès et leurs rôles au sein de
+                            l'établissement.
+                        </p>
+                    </div>
                     <UtilisateurCreateSheet roles={roles} />
                 </div>
 
@@ -46,7 +52,6 @@ const Index = ({ utilisateurs, roles }: IndexProps) => {
                     utilisateurs={autresUtilisateurs}
                     connecte={auth.user}
                     messageVide="Aucun utilisateur trouvé"
-                    badgeClassName="bg-yellow-50 text-yellow-500"
                     onSupprimer={setASupprimer}
                 />
 
@@ -55,7 +60,6 @@ const Index = ({ utilisateurs, roles }: IndexProps) => {
                     utilisateurs={professeurs}
                     connecte={auth.user}
                     messageVide="Aucun professeur trouvé"
-                    badgeClassName="bg-blue-50 text-blue-500"
                     onSupprimer={setASupprimer}
                 />
 

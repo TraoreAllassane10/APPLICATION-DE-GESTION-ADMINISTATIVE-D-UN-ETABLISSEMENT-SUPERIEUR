@@ -7,7 +7,7 @@ import { Professeur } from '@/features/professeur/types/professeur.types';
 import AppLayout from '@/layouts/app-layout';
 import { professeur as professeurIndex } from '@/routes';
 import { BreadcrumbItem, Meta } from '@/types';
-import { Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { PlusCircle, Sheet } from 'lucide-react';
 import { useState } from 'react';
 
@@ -44,38 +44,37 @@ const Index = () => {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <div className="space-y-5 p-6">
-                {/* Header */}
-                <div className="flex items-center justify-between">
+            <Head title="Enseignants" />
+            <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 p-6 lg:p-8">
+                {/* Entête */}
+                <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
+                        <h1 className="text-2xl font-bold tracking-tight text-chart-3 dark:text-foreground">
                             Gestion des enseignants
                         </h1>
-                        <p className="mt-0.5 text-sm text-muted-foreground">
+                        <p className="mt-1 text-sm text-muted-foreground">
                             Visualiser et gérer tous les enseignants
                         </p>
                     </div>
 
-                    <div className="flex place-items-center gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="gap-1.5"
-                            asChild
-                        >
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Button variant="outline" className="gap-2" asChild>
                             {/* Téléchargement de fichier : lien classique, pas de visite Inertia */}
                             <a href={ProfesseurController.export().url}>
-                                <Sheet className="h-3.5 w-3.5" /> Exporter vers
-                                Excel
+                                <Sheet
+                                    className="size-4 text-muted-foreground"
+                                    aria-hidden="true"
+                                />
+                                Exporter vers Excel
                             </a>
                         </Button>
 
-                        <Button
-                            className="gap-2 transition duration-300 hover:bg-red-700"
-                            asChild
-                        >
+                        <Button className="gap-2" asChild>
                             <Link href={ProfesseurController.create()}>
-                                <PlusCircle className="h-4 w-4" />
+                                <PlusCircle
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
                                 Ajouter un enseignant
                             </Link>
                         </Button>
@@ -88,7 +87,9 @@ const Index = () => {
                     onChangeSearch={setSearch}
                     onSearch={handleSearch}
                     hasFilters={search}
-                    totalProfesseur={professeurs.data.length}
+                    totalProfesseur={
+                        professeurs.meta.total ?? professeurs.data.length
+                    }
                     onReset={handleReset}
                 />
 

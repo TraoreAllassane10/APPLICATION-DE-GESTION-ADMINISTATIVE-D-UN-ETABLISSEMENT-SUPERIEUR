@@ -1,10 +1,4 @@
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import {
     Select,
@@ -25,76 +19,82 @@ interface EvaluationEnseignementSectionProps {
 
 const EvaluationEnseignementSection = ({
     control,
-    enseignements
+    enseignements,
 }: EvaluationEnseignementSectionProps) => {
- 
     return (
-        <Card>
-            <CardHeader>
-                <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted">
-                        <BookOpen className="h-4 w-4" />
-                    </div>
+        <Card
+            role="region"
+            aria-labelledby="titre-enseignement"
+            className="gap-6 rounded-lg p-6 shadow-sm"
+        >
+            <div className="flex items-start gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded bg-muted text-secondary-foreground">
+                    <BookOpen className="size-4" aria-hidden />
+                </div>
+                <div>
+                    <h2
+                        id="titre-enseignement"
+                        className="text-lg font-semibold text-chart-3 dark:text-foreground"
+                    >
+                        Enseignement
+                    </h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        Sélectionnez l'enseignement concerné par l'évaluation.
+                    </p>
+                </div>
+            </div>
 
-                    <div>
-                        <CardTitle className="text-base">
+            <Controller
+                name="enseignement_id"
+                control={control}
+                render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel htmlFor={field.name}>
                             Enseignement
-                        </CardTitle>
+                        </FieldLabel>
 
-                        <CardDescription>
-                            Sélectionnez l'enseignement concerné par
-                            l'évaluation.
-                        </CardDescription>
-                    </div>
-                </div>
-            </CardHeader>
+                        <Select
+                            value={field.value}
+                            onValueChange={field.onChange}
+                        >
+                            <SelectTrigger
+                                id={field.name}
+                                className="h-11 w-full"
+                                aria-invalid={fieldState.invalid}
+                            >
+                                <SelectValue placeholder="Sélectionner un enseignement" />
+                            </SelectTrigger>
 
-            <CardContent>
-                <div className="space-y-2">
-                    <Controller
-                        name="enseignement_id"
-                        control={control}
-                        render={({ field, fieldState }) => (
-                            <Field data-invalid={fieldState.invalid}>
-                                <FieldLabel htmlFor={field.name}>Enseignement</FieldLabel>
+                            <SelectContent>
+                                {enseignements.length === 0 ? (
+                                    <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                                        Aucun enseignement disponible
+                                    </div>
+                                ) : (
+                                    enseignements.map((item) => (
+                                        <SelectItem
+                                            key={item.id}
+                                            value={item.id.toString()}
+                                        >
+                                            {item.cours?.nom} —{' '}
+                                            {item.niveaux
+                                                ?.map((niveau) => niveau.nom)
+                                                .join(', ')}
+                                            {item.professeur?.nom_prenom
+                                                ? ` (${item.professeur.nom_prenom})`
+                                                : ''}
+                                        </SelectItem>
+                                    ))
+                                )}
+                            </SelectContent>
+                        </Select>
 
-                                <Select
-                                    value={field.value}
-                                    onValueChange={field.onChange}
-                                >
-                                    <SelectTrigger
-                                        id={field.name}
-                                        className="h-11"
-                                        aria-invalid={fieldState.invalid}
-                                    >
-                                        <SelectValue placeholder="Sélectionner un enseignement" />
-                                    </SelectTrigger>
-
-                                    <SelectContent>
-                                        {enseignements.map((item) => (
-                                            <SelectItem
-                                                key={item.id}
-                                                value={item.id.toString()}
-                                            >
-                                                <div className="flex items-center gap-2">
-                                                    <BookOpen className="h-4 w-4 text-muted-foreground" />
-
-                                                    <span>
-                                                        {item.cours.nom} ({item.niveaux.map((niveau) => niveau.nom).join(', ')})  —{' '}
-                                                        {item.professeur.nom_prenom}
-                                                    </span>
-                                                </div>
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-
-                                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                            </Field>
+                        {fieldState.invalid && (
+                            <FieldError errors={[fieldState.error]} />
                         )}
-                    />
-                </div>
-            </CardContent>
+                    </Field>
+                )}
+            />
         </Card>
     );
 };

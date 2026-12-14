@@ -1,8 +1,14 @@
-import { Save, Users } from 'lucide-react';
+import {
+    ArrowLeft,
+    Award,
+    Search,
+    TrendingUp,
+    UserX,
+    Users,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import {
@@ -24,33 +30,64 @@ import { Evaluation } from '@/features/evaluations/types/evaluation.types';
 import useNote from '@/features/note/hooks/useNote';
 import { EtudiantNote } from '@/features/note/types/note.types';
 import AppLayout from '@/layouts/app-layout';
+import { evaluations } from '@/routes';
 import { BreadcrumbItem } from '@/types';
-import { Head, usePage } from '@inertiajs/react';
 import { formatDate } from '@/utils/date';
+import { Head, Link, usePage } from '@inertiajs/react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Tableau de bord', href: '/dashboard' },
     { title: 'Evaluations', href: '/evaluations' },
-    { title: "Consulter les notes", href: '#' },
+    { title: 'Consulter les notes', href: '#' },
 ];
 
-function getAppreciation(note: number | null, absent: boolean) {
-    if (absent) return 'Absent';
-
-    if (note === null) return '—';
-
-    if (note < 10) return 'Insuffisant';
-
-    if (note < 12) return 'Passable';
-
-    if (note < 14) return 'Assez bien';
-
-    if (note < 16) return 'Bien';
-
-    if (note < 18) return 'Très bien';
-
-    return 'Excellent';
+// Ligne du tableau : la note de l'étudiant, avec son matricule et sa classe
+interface LigneNote extends EtudiantNote {
+    matricule: string | null;
+    classeId: number;
+    classe: string;
 }
+
+const STYLE_APPRECIATION = {
+    succes: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+    info: 'bg-blue-50 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
+    erreur: 'bg-destructive/10 text-destructive',
+    alerte: 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+    neutre: 'bg-muted text-muted-foreground',
+} as const;
+
+/**
+ * Appréciation calculée sur 20, quel que soit le barème de l'évaluation (/10 ou /20).
+ */
+function getAppreciation(
+    note: number | null,
+    absent: boolean,
+    noteMaximale: number,
+): { libelle: string; style: keyof typeof STYLE_APPRECIATION } {
+    if (absent) return { libelle: 'Absent', style: 'alerte' };
+
+    if (note === null) return { libelle: 'Non saisie', style: 'neutre' };
+
+    const surVingt = (note * 20) / noteMaximale;
+
+    if (surVingt < 10) return { libelle: 'Insuffisant', style: 'erreur' };
+
+    if (surVingt < 12) return { libelle: 'Passable', style: 'info' };
+
+    if (surVingt < 14) return { libelle: 'Assez bien', style: 'info' };
+
+    if (surVingt < 16) return { libelle: 'Bien', style: 'info' };
+
+    if (surVingt < 18) return { libelle: 'Très bien', style: 'succes' };
+
+    return { libelle: 'Excellent', style: 'succes' };
+}
+
+const formatNote = (valeur: number) =>
+    valeur.toLocaleString('fr-FR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
 
 interface SaisieProps {
     evaluation: Evaluation;
@@ -60,7 +97,7 @@ interface SaisieProps {
 export default function Saisie() {
     const { evaluation } = usePage<SaisieProps>().props;
 
-    let initialEtudiant: EtudiantNote[] = [];
+    let initialEtudiant: LigneNote[] = [];
 
     evaluation.enseignement.niveaux.map((niveau) => {
         niveau.inscriptions?.forEach((inscription) => {
@@ -75,6 +112,9 @@ export default function Saisie() {
                     inscription.etudiant.nom +
                     ' ' +
                     inscription.etudiant.prenom,
+                matricule: inscription.etudiant.matricule_secondaire ?? null,
+                classeId: niveau.id,
+                classe: niveau.nom,
                 // Une note de 0 est une vraie note : on ne teste pas la valeur « truthy »
                 note:
                     noteEtudiant &&
@@ -87,9 +127,11 @@ export default function Saisie() {
         });
     });
 
-    const [etudiants, setEtudiants] = useState<EtudiantNote[]>(initialEtudiant);
+    const [etudiants, setEtudiants] = useState<LigneNote[]>(initialEtudiant);
 
     const [selectedClass, setSelectedClass] = useState('all');
+
+    const [recherche, setRecherche] = useState('');
 
     const handleChange = (event: any, student: any) => {
         const inputValue = event.target.value;
@@ -133,10 +175,7 @@ export default function Saisie() {
 
                 return {
                     ...student,
-                    note: Math.min(
-                        evaluation.note_maximale,
-                        Math.max(0, note),
-                    ),
+                    note: Math.min(evaluation.note_maximale, Math.max(0, note)),
                 };
             }),
         );
@@ -156,6 +195,24 @@ export default function Saisie() {
         );
     };
 
+    // Filtres : classe et recherche par nom ou matricule
+    const etudiantsFiltres = useMemo(() => {
+        const terme = recherche.trim().toLowerCase();
+
+        return etudiants.filter((etudiant) => {
+            const correspondClasse =
+                selectedClass === 'all' ||
+                String(etudiant.classeId) === selectedClass;
+
+            const correspondRecherche =
+                terme === '' ||
+                etudiant.nom.toLowerCase().includes(terme) ||
+                (etudiant.matricule ?? '').toLowerCase().includes(terme);
+
+            return correspondClasse && correspondRecherche;
+        });
+    }, [etudiants, recherche, selectedClass]);
+
     const statistics = useMemo(() => {
         const presentStudents = etudiants.filter(
             (student) => !student.absent && student.note !== null,
@@ -166,15 +223,31 @@ export default function Saisie() {
             0,
         );
 
-        const moyenne =
-            presentStudents.length > 0 ? total / presentStudents.length : 0;
-
         return {
-            moyenne: moyenne.toFixed(2),
+            evalues: presentStudents.length,
+            moyenne:
+                presentStudents.length > 0
+                    ? total / presentStudents.length
+                    : null,
+            plusHaute:
+                presentStudents.length > 0
+                    ? Math.max(
+                          ...presentStudents.map(
+                              (student) => student.note ?? 0,
+                          ),
+                      )
+                    : null,
             total: etudiants.length,
             absents: etudiants.filter((student) => student.absent).length,
+            saisies: etudiants.filter(
+                (student) => student.absent || student.note !== null,
+            ).length,
         };
     }, [etudiants]);
+
+    const absentsFiltres = etudiantsFiltres.filter(
+        (student) => student.absent,
+    ).length;
 
     const { updateNotes, loading } = useNote();
 
@@ -188,244 +261,355 @@ export default function Saisie() {
     //     await updateNotes({ evaluation_id: evaluation.id, notes: payload });
     // };
 
+    const bareme = evaluation.note_maximale;
+
+    const cartes = [
+        {
+            label: 'Étudiants évalués',
+            value: String(statistics.evalues),
+            icon: Users,
+            iconClass: 'bg-muted text-chart-3 dark:text-foreground',
+            valueClass: 'text-chart-3 dark:text-foreground',
+        },
+        {
+            label: 'Moyenne de classe',
+            value:
+                statistics.moyenne !== null
+                    ? `${formatNote(statistics.moyenne)} / ${bareme}`
+                    : '—',
+            icon: TrendingUp,
+            iconClass:
+                'bg-blue-50 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
+            valueClass: 'text-chart-3 dark:text-foreground',
+        },
+        {
+            label: 'Note la plus haute',
+            value:
+                statistics.plusHaute !== null
+                    ? `${formatNote(statistics.plusHaute)} / ${bareme}`
+                    : '—',
+            icon: Award,
+            iconClass:
+                'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+            valueClass: 'text-emerald-800 dark:text-emerald-300',
+        },
+        {
+            label: 'Absents',
+            value: String(statistics.absents),
+            icon: UserX,
+            iconClass:
+                'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+            valueClass: 'text-amber-800 dark:text-amber-300',
+        },
+    ];
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Saisir de notes" />
+            <Head title="Consulter les notes" />
 
-            <div className="mx-auto w-full max-w-7xl space-y-6 p-6">
-                {/* Header */}
-                <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                    <div className="flex items-start gap-3">
-                        {/* <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                            <ClipboardList className="h-5 w-5 text-primary" />
-                        </div> */}
-
-                        <div>
-                            <h1 className="text-2xl font-semibold tracking-tight">
-                                Consulter les notes
-                            </h1>
-
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                {evaluation.titre} — {evaluation.enseignement.cours.nom}
-                            </p>
-
-                            <p className="text-sm text-muted-foreground">
-                                {formatDate(new Date(evaluation.date))}
-                            </p>
-                        </div>
-                    </div>
-
-                    {/* <Button
-                        onClick={handleSave}
-                        disabled={loading}
-                        className="w-full md:w-auto"
+            <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 p-6 lg:p-8">
+                {/* Lien retour + en-tête */}
+                <div className="flex flex-col gap-2">
+                    <Link
+                        href={evaluations().url}
+                        className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
                     >
-                        <Save className="mr-2 h-4 w-4 hover:bg-red-700 transition" />
-                        {loading ? 'Enregistrement...' : 'Enregistrer'}
-                    </Button> */}
+                        <ArrowLeft className="size-4" aria-hidden="true" />
+                        Retour aux évaluations
+                    </Link>
+
+                    <div>
+                        <h1 className="text-2xl font-bold tracking-tight text-chart-3 dark:text-foreground">
+                            Consulter les notes
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+                            {evaluation.titre} —{' '}
+                            {evaluation.enseignement.cours.nom} •{' '}
+                            {formatDate(new Date(evaluation.date))} • Coeff.{' '}
+                            {evaluation.coefficient}
+                        </p>
+                    </div>
                 </div>
 
-                {/* Filtres */}
-                <Card>
-                    <CardContent className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between">
-                        <div className="flex items-center gap-3">
-                            <Users className="h-4 w-4 text-muted-foreground" />
+                {/* Indicateurs synthétiques */}
+                <section
+                    aria-label="Statistiques de l'évaluation"
+                    className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                >
+                    {cartes.map(
+                        ({
+                            label,
+                            value,
+                            icon: Icon,
+                            iconClass,
+                            valueClass,
+                        }) => (
+                            <Card
+                                key={label}
+                                className="flex h-full flex-row items-center justify-between gap-4 rounded-lg p-6 shadow-sm"
+                            >
+                                <div>
+                                    <p className="text-sm font-medium text-muted-foreground">
+                                        {label}
+                                    </p>
+                                    <p
+                                        className={`mt-1 text-2xl font-bold tabular-nums ${valueClass}`}
+                                    >
+                                        {value}
+                                    </p>
+                                </div>
+                                <div
+                                    className={`flex size-10 shrink-0 items-center justify-center rounded-full ${iconClass}`}
+                                >
+                                    <Icon
+                                        className="size-5"
+                                        aria-hidden="true"
+                                    />
+                                </div>
+                            </Card>
+                        ),
+                    )}
+                </section>
 
-                            <div>
-                                <p className="text-sm font-medium">Classe</p>
-
-                                <p className="text-xs text-muted-foreground">
-                                    Filtrer les étudiants
-                                </p>
+                {/* Barre de filtres */}
+                <Card
+                    role="region"
+                    aria-label="Filtrer les étudiants"
+                    className="rounded-lg p-6 shadow-sm"
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex flex-1 flex-wrap items-center gap-4">
+                            <div className="relative min-w-[220px] flex-1">
+                                <Search
+                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                                    aria-hidden="true"
+                                />
+                                <Input
+                                    type="search"
+                                    value={recherche}
+                                    onChange={(e) =>
+                                        setRecherche(e.target.value)
+                                    }
+                                    aria-label="Rechercher un étudiant"
+                                    placeholder="Rechercher un étudiant par nom ou matricule..."
+                                    className="h-10 pl-9"
+                                />
                             </div>
+
+                            <Select
+                                value={selectedClass}
+                                onValueChange={setSelectedClass}
+                            >
+                                <SelectTrigger
+                                    aria-label="Filtrer par classe"
+                                    className="h-10 w-full sm:w-[200px]"
+                                >
+                                    <SelectValue placeholder="Toutes les classes" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">
+                                        Toutes les classes
+                                    </SelectItem>
+                                    {evaluation.enseignement.niveaux.map(
+                                        (classe) => (
+                                            <SelectItem
+                                                key={classe.id}
+                                                value={classe.id.toString()}
+                                            >
+                                                {classe.nom}
+                                            </SelectItem>
+                                        ),
+                                    )}
+                                </SelectContent>
+                            </Select>
                         </div>
 
-                        <Select
-                            value={selectedClass}
-                            onValueChange={setSelectedClass}
-                        >
-                            <SelectTrigger className="w-full md:w-[220px]">
-                                <SelectValue placeholder="Sélectionner une classe" />
-                            </SelectTrigger>
-
-                            <SelectContent>
-                                <SelectItem value="all">
-                                    Toutes les classe
-                                </SelectItem>
-                                {evaluation.enseignement.niveaux.map(
-                                    (classe) => (
-                                        <SelectItem
-                                            key={classe.id}
-                                            value={classe.id.toString()}
-                                        >
-                                            {classe.nom}
-                                        </SelectItem>
-                                    ),
-                                )}
-                            </SelectContent>
-                        </Select>
-                    </CardContent>
+                        <div className="flex shrink-0 items-center gap-6 text-sm text-muted-foreground tabular-nums">
+                            <span>
+                                Étudiants :{' '}
+                                <strong className="text-foreground">
+                                    {etudiantsFiltres.length}
+                                </strong>
+                            </span>
+                            <span>
+                                Absents :{' '}
+                                <strong className="text-foreground">
+                                    {absentsFiltres}
+                                </strong>
+                            </span>
+                        </div>
+                    </div>
                 </Card>
 
-                {/* Tableau */}
-                <Card>
-                    <CardHeader className="border-b">
-                        <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
-                            <div className='mb-4'>
-                                <h2 className="font-semibold">
-                                    Liste des étudiants
-                                </h2>
-
-                                <p className="text-sm text-muted-foreground">
-                                    Saisissez les notes sur {evaluation.note_maximale} et indiquez les
-                                    absences.
-                                </p>
-                            </div>
-
-                            <div className="flex gap-4 text-sm">
-                                <div>
-                                    <span className="text-muted-foreground">
-                                        Étudiants :
-                                    </span>{' '}
-                                    <span className="font-medium">
-                                        {statistics.total}
-                                    </span>
-                                </div>
-
-                                <div>
-                                    <span className="text-muted-foreground">
-                                        Absents :
-                                    </span>{' '}
-                                    <span className="font-medium">
-                                        {statistics.absents}
-                                    </span>
-                                </div>
-                            </div>
+                {/* Liste des étudiants */}
+                <Card
+                    role="region"
+                    aria-labelledby="titre-liste-etudiants"
+                    className="gap-0 overflow-hidden rounded-lg py-0 shadow-sm"
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-b p-6">
+                        <div>
+                            <h2
+                                id="titre-liste-etudiants"
+                                className="text-lg font-semibold text-chart-3 dark:text-foreground"
+                            >
+                                Liste des étudiants
+                            </h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                Saisissez les notes sur{' '}
+                                {evaluation.note_maximale} et indiquez les
+                                absences.
+                            </p>
                         </div>
-                    </CardHeader>
-
-                    <CardContent className="p-0">
-                        <div className="overflow-x-auto">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead className="w-[60px] text-center">
-                                            #
-                                        </TableHead>
-
-                                        <TableHead>Étudiant</TableHead>
-
-                                        <TableHead className="w-[150px]">
-                                            Note
-                                        </TableHead>
-
-                                        <TableHead className="w-[120px] text-center">
-                                            Absent
-                                        </TableHead>
-                                    </TableRow>
-                                </TableHeader>
-
-                                <TableBody>
-                                    {etudiants.map((student, index) => {
-                                        return (
-                                            <TableRow key={student.id}>
-                                                {/* Numéro */}
-                                                <TableCell className="text-center text-muted-foreground">
-                                                    {index + 1}
-                                                </TableCell>
-
-                                                {/* Étudiant */}
-                                                <TableCell>
-                                                    <span className="font-medium">
-                                                        {student.nom}
-                                                    </span>
-                                                </TableCell>
-
-                                                {/* Note */}
-                                                <TableCell>
-                                                    <div className="relative w-[100px]">
-                                                        <Input
-                                                            type="number"
-                                                            min={0}
-                                                            max={
-                                                                evaluation.note_maximale
-                                                            }
-                                                            step={0.25}
-                                                            value={
-                                                                student.note ??
-                                                                ''
-                                                            }
-                                                            disabled={
-                                                               true
-                                                            }
-                                                            onChange={(event) => {handleChange(event, student)}}
-                                                            className="pr-8 text-center"
-                                                            placeholder="—"
-                                                        />
-
-                                                        <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground">
-                                                            /
-                                                            {
-                                                                evaluation.note_maximale
-                                                            }
-                                                        </span>
-                                                    </div>
-                                                </TableCell>
-
-                                                {/* Absent */}
-                                                <TableCell>
-                                                    <div className="flex justify-center">
-                                                        <Checkbox
-                                                        disabled={true}
-                                                            checked={
-                                                                student.absent
-                                                            }
-                                                            onCheckedChange={(
-                                                                checked,
-                                                            ) =>
-                                                                updateAbsence(
-                                                                    student.id,
-                                                                    checked ===
-                                                                        true,
-                                                                )
-                                                            }
-                                                            aria-label={`Absent - ${student.nom}`}
-                                                        />
-                                                    </div>
-                                                </TableCell>
-
-                                            
-                                            </TableRow>
-                                        );
-                                    })}
-                                </TableBody>
-                            </Table>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                {/* Résumé */}
-                <div className="flex flex-col gap-4 rounded-lg border bg-muted/30 p-4 md:flex-row md:items-center md:justify-between">
-                    <div className="text-sm">
-                        <span className="text-muted-foreground">
-                            Moyenne de la classe :
-                        </span>{' '}
-                        <span className="font-semibold">
-                            {statistics.moyenne}/ {evaluation.note_maximale}
+                        <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800 tabular-nums dark:bg-blue-950 dark:text-blue-300">
+                            {statistics.saisies} / {statistics.total} notes
+                            saisies
                         </span>
                     </div>
 
-                    {/* <Button
-                        onClick={handleSave}
-                        disabled={loading}
-                        className="w-full md:w-auto hover:bg-red-700 transition" 
-                    >
-                        <Save className="mr-2 h-4 w-4" />
-                        {loading
-                            ? 'Enregistrement...'
-                            : 'Enregistrer les notes'}
-                    </Button> */}
-                </div>
+                    <Table>
+                        <TableHeader>
+                            <TableRow className="bg-muted hover:bg-muted">
+                                <TableHead className="w-14 px-6 py-3 text-secondary-foreground">
+                                    #
+                                </TableHead>
+                                <TableHead className="px-4 py-3 text-secondary-foreground">
+                                    Matricule
+                                </TableHead>
+                                <TableHead className="px-4 py-3 text-secondary-foreground">
+                                    Étudiant
+                                </TableHead>
+                                <TableHead className="px-4 py-3 text-secondary-foreground">
+                                    Classe
+                                </TableHead>
+                                <TableHead className="w-[150px] px-4 py-3 text-secondary-foreground">
+                                    Note
+                                </TableHead>
+                                <TableHead className="px-4 py-3 text-secondary-foreground">
+                                    Appréciation
+                                </TableHead>
+                                <TableHead className="w-[120px] px-6 py-3 text-center text-secondary-foreground">
+                                    Absent
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+
+                        <TableBody>
+                            {etudiantsFiltres.length === 0 ? (
+                                <TableRow>
+                                    <TableCell
+                                        colSpan={7}
+                                        className="px-6 py-10 text-center text-sm text-muted-foreground"
+                                    >
+                                        {etudiants.length === 0
+                                            ? 'Aucun étudiant inscrit dans les classes de cet enseignement.'
+                                            : 'Aucun étudiant ne correspond à votre recherche.'}
+                                    </TableCell>
+                                </TableRow>
+                            ) : (
+                                etudiantsFiltres.map((student, index) => {
+                                    const appreciation = getAppreciation(
+                                        student.note,
+                                        student.absent,
+                                        evaluation.note_maximale,
+                                    );
+
+                                    return (
+                                        <TableRow key={student.id}>
+                                            {/* Numéro */}
+                                            <TableCell className="px-6 py-3 text-muted-foreground tabular-nums">
+                                                {index + 1}
+                                            </TableCell>
+
+                                            {/* Matricule */}
+                                            <TableCell className="px-4 py-3">
+                                                <span className="inline-flex items-center rounded bg-muted px-2 py-0.5 text-xs font-medium text-secondary-foreground tabular-nums">
+                                                    {student.matricule ?? '—'}
+                                                </span>
+                                            </TableCell>
+
+                                            {/* Étudiant */}
+                                            <TableCell className="px-4 py-3">
+                                                <span className="font-medium">
+                                                    {student.nom}
+                                                </span>
+                                            </TableCell>
+
+                                            {/* Classe */}
+                                            <TableCell className="px-4 py-3">
+                                                <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                                                    {student.classe}
+                                                </span>
+                                            </TableCell>
+
+                                            {/* Note (inchangée) */}
+                                            <TableCell className="px-4 py-3">
+                                                <div className="relative w-[100px]">
+                                                    <Input
+                                                        type="number"
+                                                        min={0}
+                                                        max={
+                                                            evaluation.note_maximale
+                                                        }
+                                                        step={0.25}
+                                                        value={
+                                                            student.note ?? ''
+                                                        }
+                                                        disabled={true}
+                                                        onChange={(event) => {
+                                                            handleChange(
+                                                                event,
+                                                                student,
+                                                            );
+                                                        }}
+                                                        className="pr-8 text-center"
+                                                        placeholder="—"
+                                                    />
+
+                                                    <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground">
+                                                        /
+                                                        {
+                                                            evaluation.note_maximale
+                                                        }
+                                                    </span>
+                                                </div>
+                                            </TableCell>
+
+                                            {/* Appréciation */}
+                                            <TableCell className="px-4 py-3">
+                                                <span
+                                                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${STYLE_APPRECIATION[appreciation.style]}`}
+                                                >
+                                                    {appreciation.libelle}
+                                                </span>
+                                            </TableCell>
+
+                                            {/* Absent (inchangée) */}
+                                            <TableCell className="px-6 py-3">
+                                                <div className="flex justify-center">
+                                                    <Checkbox
+                                                        disabled={true}
+                                                        checked={student.absent}
+                                                        onCheckedChange={(
+                                                            checked,
+                                                        ) =>
+                                                            updateAbsence(
+                                                                student.id,
+                                                                checked ===
+                                                                    true,
+                                                            )
+                                                        }
+                                                        aria-label={`Absent - ${student.nom}`}
+                                                    />
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    );
+                                })
+                            )}
+                        </TableBody>
+                    </Table>
+                </Card>
             </div>
         </AppLayout>
     );
