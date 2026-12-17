@@ -1,15 +1,28 @@
 import { Button } from '@/components/ui/button';
 import { Inscription } from '@/features/inscription/types/inscription.types';
 import { create, show } from '@/routes/inscriptions';
+import { SharedData } from '@/types';
 import { fmt } from '@/utils/util';
-import { Link } from '@inertiajs/react';
-import { ArrowRight, GraduationCap } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { ArrowRight, CheckCircle2, GraduationCap } from 'lucide-react';
 
 interface InscriptionSectionProps {
     inscriptions: Inscription[];
+    etudiantIp: string;
+    // Calculé par le serveur : l'étudiant a-t-il déjà une inscription sur l'année de travail ?
+    estInscritAnneeActive: boolean;
 }
 
-const InscriptionSection = ({ inscriptions }: InscriptionSectionProps) => {
+const InscriptionSection = ({
+    inscriptions,
+    etudiantIp,
+    estInscritAnneeActive,
+}: InscriptionSectionProps) => {
+    const { anneeActive } = usePage<SharedData>().props;
+
+    // Ouvre la page d'inscription avec l'étudiant déjà sélectionné
+    const lienInscription = create({ query: { etudiant: etudiantIp } });
+
     return (
         <div className="flex flex-col gap-6">
             {inscriptions.length === 0 ? (
@@ -23,7 +36,7 @@ const InscriptionSection = ({ inscriptions }: InscriptionSectionProps) => {
                             Aucune inscription enregistrée pour cet étudiant.
                         </p>
                         <Link
-                            href={create()}
+                            href={lienInscription}
                             className="w-fit text-sm font-medium text-primary underline hover:opacity-80"
                         >
                             Inscrire l'étudiant
@@ -80,12 +93,19 @@ const InscriptionSection = ({ inscriptions }: InscriptionSectionProps) => {
             )}
 
             <div className="flex justify-center">
-                <Button variant="outline" asChild>
-                    <Link href={create()}>
-                        <GraduationCap aria-hidden="true" />
-                        Nouvelle inscription
-                    </Link>
-                </Button>
+                {estInscritAnneeActive ? (
+                    <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                        <CheckCircle2 className="size-4" aria-hidden="true" />
+                        Déjà inscrit pour l'année {anneeActive?.libelle}
+                    </p>
+                ) : (
+                    <Button variant="outline" asChild>
+                        <Link href={lienInscription}>
+                            <GraduationCap aria-hidden="true" />
+                            Inscrire pour {anneeActive?.libelle}
+                        </Link>
+                    </Button>
+                )}
             </div>
         </div>
     );

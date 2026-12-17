@@ -4,6 +4,7 @@ namespace App\Modules\Etudiant\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Etudiant;
+use App\Modules\AnneeAcademique\Services\AnneeAcademiqueService;
 use App\Modules\Etudiant\Enums\StatutEtudiant;
 use App\Modules\Etudiant\Exceptions\EtudiantExisteException;
 use App\Modules\Etudiant\Requests\CreateEtudiantRequest;
@@ -17,7 +18,8 @@ use Inertia\Inertia;
 class EtudiantController extends Controller
 {
     public function __construct(
-        protected EtudiantService $etudiantService
+        protected EtudiantService $etudiantService,
+        protected AnneeAcademiqueService $anneeAcademiqueService
     ) {}
 
     public function index(Request $request)
@@ -50,8 +52,14 @@ class EtudiantController extends Controller
 
     public function show(Etudiant $etudiant)
     {
+        $anneeActive = $this->anneeAcademiqueService->getAnneeActive();
+
         return Inertia::render("etudiant/Show", [
-            "etudiant" => $etudiant->load('inscriptions')
+            "etudiant" => $etudiant->load('inscriptions'),
+            // Le bouton « Inscrire » n'est proposé que si l'étudiant n'est pas inscrit sur l'année de travail
+            "estInscritAnneeActive" => $etudiant->inscriptions()
+                ->where('annee_universitaire_id', $anneeActive->id)
+                ->exists(),
         ]);
     }
 

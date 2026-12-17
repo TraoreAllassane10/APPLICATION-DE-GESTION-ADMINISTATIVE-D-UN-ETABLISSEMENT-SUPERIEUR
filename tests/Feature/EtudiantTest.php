@@ -4,6 +4,7 @@ use App\Enums\RoleUser;
 use App\Enums\StatutEtudiant;
 use App\Models\AnneeUniversitaire;
 use App\Models\Etudiant;
+use App\Models\Inscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -175,4 +176,26 @@ test("Sans IP saisie, deux étudiants créés dans la même seconde reçoivent d
     expect($ips)->toHaveCount(2)
         ->and($ips->unique())->toHaveCount(2)
         ->and($ips->every(fn ($ip) => preg_match('/^ETU-' . now()->format('Ymd') . '-[A-Z0-9]{6}$/', $ip) === 1))->toBeTrue();
+});
+
+// ─── Bouton « Inscrire » du dossier étudiant ──────────────────────────────────
+
+test("Le dossier indique qu'un étudiant sans inscription sur l'année de travail peut être inscrit", function () {
+    $etudiant = Etudiant::factory()->create();
+
+    $this->get("/etudiants/{$etudiant->ip}/show")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('estInscritAnneeActive', false));
+});
+
+test("Le dossier indique qu'un étudiant est déjà inscrit sur l'année de travail", function () {
+    $etudiant = Etudiant::factory()->create();
+    Inscription::factory()->create([
+        'etudiant_ip' => $etudiant->ip,
+        'annee_universitaire_id' => AnneeUniversitaire::first()->id,
+    ]);
+
+    $this->get("/etudiants/{$etudiant->ip}/show")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('estInscritAnneeActive', true));
 });

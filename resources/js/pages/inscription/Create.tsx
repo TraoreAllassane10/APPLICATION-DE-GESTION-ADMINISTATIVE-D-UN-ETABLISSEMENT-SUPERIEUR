@@ -7,9 +7,10 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { Etudiant } from '@/features/etudiant/types/etudiant.types';
 import StepAcademique from '@/features/inscription/components/steps/StepAcademique';
-import StepEtudiant from '@/features/inscription/components/steps/StepEtudiant';
+import StepEtudiant, {
+    EtudiantRecherche,
+} from '@/features/inscription/components/steps/StepEtudiant';
 import StepFinancier from '@/features/inscription/components/steps/StepFinancier';
 import Stepper from '@/features/inscription/components/steps/Stepper';
 import useInscription from '@/features/inscription/hooks/useInscription';
@@ -27,15 +28,21 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 interface CreateInscriptionProps {
-    etudiants: Etudiant[];
+    // Absent à l'ouverture : chargé uniquement par la recherche (rechargement partiel)
+    etudiants?: EtudiantRecherche[];
+    // Renseigné quand on arrive depuis le dossier d'un étudiant non encore inscrit
+    etudiantSelectionne: EtudiantRecherche | null;
     [Key: string]: any;
 }
 
 export default function Create() {
-    const { etudiants } = usePage<CreateInscriptionProps>().props;
+    const { etudiants = [], etudiantSelectionne } =
+        usePage<CreateInscriptionProps>().props;
 
     const [step, setStep] = useState(1);
-    const [etudiant, setEtudiant] = useState<Etudiant | null>(null);
+    const [etudiant, setEtudiant] = useState<EtudiantRecherche | null>(
+        etudiantSelectionne,
+    );
     const [annee, setAnnee] = useState('');
     const [niveau, setNiveau] = useState([]);
     const [typeInscription, setTypeInscription] =

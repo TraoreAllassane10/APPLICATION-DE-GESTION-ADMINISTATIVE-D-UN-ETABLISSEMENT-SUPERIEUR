@@ -16,7 +16,10 @@ import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 
 export default function Show() {
-    const { etudiant } = usePage<{ etudiant: Etudiant }>().props;
+    const { etudiant, estInscritAnneeActive } = usePage<{
+        etudiant: Etudiant;
+        estInscritAnneeActive: boolean;
+    }>().props;
     const [activeTab, setActiveTab] = useState<Tab>('profil');
 
     const breadcrumbs: BreadcrumbItem[] = [
@@ -69,6 +72,8 @@ export default function Show() {
                         {activeTab === 'inscriptions' && (
                             <InscriptionSection
                                 inscriptions={etudiant.inscriptions ?? []}
+                                etudiantIp={etudiant.ip}
+                                estInscritAnneeActive={estInscritAnneeActive}
                             />
                         )}
                     </div>

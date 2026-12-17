@@ -2,6 +2,7 @@
 
 namespace App\Modules\Inscription\services;
 
+use App\Models\Etudiant;
 use App\Models\FraisConfiguration;
 use App\Models\Inscription;
 use App\Models\Scolarite;
@@ -12,11 +13,15 @@ use App\Modules\Inscription\repositories\InscriptionRepository;
 use App\Modules\Niveau\Services\NiveauService;
 use App\Modules\Scolarite\Enums\ScolariteType;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class InscriptionService
 {
+    // Nombre maximum d'étudiants renvoyés par la recherche de la page d'inscription
+    public const RESULTATS_MAX = 15;
+
     public function __construct(
         protected InscriptionRepository $inscriptionRepository,
         protected AnneeAcademiqueService $anneeAcademiqueService,
@@ -52,6 +57,61 @@ class InscriptionService
                 "total_verse_annee_active" => $totalVerseAnneeActive
             ]
         ];
+    }
+
+    /**
+     * Recherche les étudiants non inscrits sur l'année de travail.
+     * Chaque mot saisi doit se trouver dans le nom, le prénom, l'IP ou l'identifiant permanent.
+     * Seules les colonnes utiles à la sélection sont renvoyées, et au plus RESULTATS_MAX lignes.
+     */
+    public function rechercherEtudiantsNonInscrits(string $recherche): Collection
+    {
+        $recherche = trim($recherche);
+
+        if (mb_strlen($recherche) < 2) {
+            return collect();
+        }
+
+        $anneeActive = $this->anneeAcademiqueService->getAnneeActive();
+
+        $requete = Etudiant::query()
+            ->select(['ip', 'identifiant_permanent', 'nom', 'prenom'])
+            ->whereDoesntHave('inscriptions', function ($query) use ($anneeActive) {
+                $query->where('annee_universitaire_id', $anneeActive->id);
+            });
+
+        // Preg_split decoupe une chaine de caractère en tableau
+        // $recherche est découpé en tableau de mot
+        foreach (preg_split('/\s+/', $recherche) as $mot) {
+            $requete->where(function ($query) use ($mot) {
+                $query->where('nom', 'like', "%{$mot}%")
+                    ->orWhere('prenom', 'like', "%{$mot}%")
+                    ->orWhere('ip', 'like', "%{$mot}%")
+                    ->orWhere('identifiant_permanent', 'like', "%{$mot}%");
+            });
+        }
+
+        return $requete->orderBy('nom')
+            ->orderBy('prenom')
+            ->limit(self::RESULTATS_MAX)
+            ->get();
+    }
+
+    /**
+     * Renvoie l'étudiant à présélectionner sur la page d'inscription (mêmes colonnes que la recherche),
+     * ou null s'il n'existe pas ou s'il est déjà inscrit sur l'année de travail.
+     */
+    public function trouverEtudiantNonInscrit(string $ip): ?Etudiant
+    {
+        $anneeActive = $this->anneeAcademiqueService->getAnneeActive();
+
+        return Etudiant::query()
+            ->select(['ip', 'identifiant_permanent', 'nom', 'prenom'])
+            ->where('ip', $ip)
+            ->whereDoesntHave('inscriptions', function ($query) use ($anneeActive) {
+                $query->where('annee_universitaire_id', $anneeActive->id);
+            })
+            ->first();
     }
 
     public function find(string $inscription)

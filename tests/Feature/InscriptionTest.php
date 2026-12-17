@@ -330,3 +330,116 @@ test('Une inscription existante sans montant_reduction reste valide', function (
         ->and($inscription->montant_reduction)->toBeNull()
         ->and($inscription->taux_reduction)->toBe(0);
 });
+
+// ─── Recherche des étudiants à inscrire (page de création) ────────────────────
+
+/**
+ * Ouvre la page de création avec une recherche, puis fait le rechargement partiel
+ * "only: ['etudiants']" comme le front, et passe la page rechargée au callback.
+ */
+function rechercherEtudiants(string $recherche, Closure $assertions): void
+{
+    test()->get('/inscriptions/create?recherche='.urlencode($recherche))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->reloadOnly('etudiants', $assertions));
+}
+
+test('La page de création ne charge aucun étudiant à l\'ouverture', function () {
+    inscriptionFixtures();
+
+    $this->get('/inscriptions/create')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('inscription/Create')
+            ->missing('etudiants'));
+});
+
+test('La recherche exclut les étudiants déjà inscrits sur l\'année de travail', function () {
+    $fixtures = inscriptionFixtures();
+    $fixtures['etudiant']->update(['nom' => 'Zorobabel', 'prenom' => 'Inscrit']);
+    Etudiant::factory()->create(['ip' => 'IP-LIBRE', 'nom' => 'Zorobabel', 'prenom' => 'Libre']);
+
+    $this->postJson('/inscriptions', $fixtures['base_data'])->assertOk();
+
+    rechercherEtudiants('zorobabel', fn ($page) => $page
+        ->has('etudiants', 1)
+        ->where('etudiants.0.ip', 'IP-LIBRE'));
+});
+
+test('La recherche porte sur le nom, le prénom, l\'IP et l\'identifiant permanent', function () {
+    inscriptionFixtures();
+    Etudiant::factory()->create([
+        'ip' => 'IP-XQ-0001',
+        'identifiant_permanent' => 'IDP-77881',
+        'nom' => 'Zorobabel',
+        'prenom' => 'Quentinette',
+    ]);
+
+    foreach (['zorob', 'quentinet', 'xq-0001', '77881', 'quentinette zorobabel'] as $recherche) {
+        rechercherEtudiants($recherche, fn ($page) => $page
+            ->has('etudiants', 1)
+            ->where('etudiants.0.ip', 'IP-XQ-0001'));
+    }
+
+    // Tous les mots doivent correspondre
+    rechercherEtudiants('zorobabel inconnu', fn ($page) => $page->has('etudiants', 0));
+});
+
+test('Une recherche de moins de 2 caractères ne renvoie aucun étudiant', function () {
+    inscriptionFixtures();
+    Etudiant::factory()->create(['nom' => 'Zorobabel']);
+
+    rechercherEtudiants('z', fn ($page) => $page->has('etudiants', 0));
+});
+
+test('La recherche renvoie au plus 15 étudiants avec les seules colonnes utiles', function () {
+    inscriptionFixtures();
+    foreach (range(1, 20) as $i) {
+        Etudiant::factory()->create(['ip' => "IP-Z-{$i}", 'nom' => 'Zorobabel']);
+    }
+
+    rechercherEtudiants('zorobabel', fn ($page) => $page
+        ->has('etudiants', 15)
+        // Le callback strict échoue si une autre colonne (contacts, pièce…) est présente
+        ->has('etudiants.0', fn ($etudiant) => $etudiant
+            ->has('ip')
+            ->has('identifiant_permanent')
+            ->has('nom')
+            ->has('prenom')));
+});
+
+// ─── Présélection depuis le dossier étudiant ──────────────────────────────────
+
+test('L\'étudiant passé dans l\'URL est présélectionné s\'il n\'est pas inscrit', function () {
+    $fixtures = inscriptionFixtures();
+    $ip = $fixtures['etudiant']->ip;
+
+    $this->get('/inscriptions/create?etudiant='.urlencode($ip))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->missing('etudiants')
+            ->has('etudiantSelectionne', fn ($etudiant) => $etudiant
+                ->where('ip', $ip)
+                ->has('identifiant_permanent')
+                ->has('nom')
+                ->has('prenom')));
+});
+
+test('L\'étudiant passé dans l\'URL n\'est pas présélectionné s\'il est déjà inscrit ou inexistant', function () {
+    $fixtures = inscriptionFixtures();
+    $this->postJson('/inscriptions', $fixtures['base_data'])->assertOk();
+
+    foreach ([$fixtures['etudiant']->ip, 'IP-INEXISTANTE'] as $ip) {
+        $this->get('/inscriptions/create?etudiant='.urlencode($ip))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('etudiantSelectionne', null));
+    }
+});
+
+test('Sans étudiant dans l\'URL, aucun étudiant n\'est présélectionné', function () {
+    inscriptionFixtures();
+
+    $this->get('/inscriptions/create')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('etudiantSelectionne', null));
+});
