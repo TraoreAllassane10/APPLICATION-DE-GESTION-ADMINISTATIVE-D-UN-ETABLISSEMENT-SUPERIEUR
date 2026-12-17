@@ -30,11 +30,13 @@ interface AlertesPedagogiquesCardProps {
     alertes: AlertePedagogique[];
     /** Période affichée : transmise aux liens pour ouvrir les pages déjà filtrées */
     periodeId: number | null;
+    /** Liens de chaque alerte (par défaut : ceux de l'inspecteur et de l'administrateur) */
+    actions?: ActionsAlertes;
 }
 
 type Lien = RouteDefinition<'get'>;
 
-interface ActionAlerte {
+export interface ActionAlerte {
     icone: ComponentType<{ className?: string }>;
     /** Libellé du lien de chaque élément */
     libelleAction?: string;
@@ -43,14 +45,20 @@ interface ActionAlerte {
     lienListe: (periode: number | null) => Lien;
 }
 
+export type ActionsAlertes = Partial<
+    Record<CleAlertePedagogique, ActionAlerte>
+>;
+
 // Paramètres d'URL sans valeur vide (pas de « ?periode= » sans période)
-const parametres = (valeurs: Record<string, number | null>) => ({
+export const parametres = (
+    valeurs: Record<string, number | string | null>,
+) => ({
     query: Object.fromEntries(
         Object.entries(valeurs).filter(([, valeur]) => valeur !== null),
-    ) as Record<string, number>,
+    ) as Record<string, number | string>,
 });
 
-const ACTIONS: Record<CleAlertePedagogique, ActionAlerte> = {
+const ACTIONS_INSPECTEUR: ActionsAlertes = {
     periodes_manquantes: {
         icone: CalendarRange,
         lienListe: () => periodes(),
@@ -68,7 +76,8 @@ const ACTIONS: Record<CleAlertePedagogique, ActionAlerte> = {
         icone: ClipboardPen,
         libelleAction: 'Voir les notes',
         lienElement: (element) => notesCreate(element.id),
-        lienListe: (periode) => evaluations(parametres({ periode })),
+        lienListe: (periode) =>
+            evaluations(parametres({ periode, saisie: 'incomplete' })),
     },
     bulletins_non_generes: {
         icone: FileText,
@@ -112,11 +121,12 @@ const CLASSES_LIGNE =
 const AlerteDepliable = ({
     alerte,
     periodeId,
+    action,
 }: {
     alerte: AlertePedagogique;
     periodeId: number | null;
+    action: ActionAlerte;
 }) => {
-    const action = ACTIONS[alerte.cle];
     const lienElement = action.lienElement;
     const autres = alerte.totalElements - alerte.elements.length;
 
@@ -192,7 +202,11 @@ const AlerteDepliable = ({
 const AlertesPedagogiquesCard = ({
     alertes,
     periodeId,
+    actions = ACTIONS_INSPECTEUR,
 }: AlertesPedagogiquesCardProps) => {
+    // Une alerte sans lien prévu pour ce rôle n'est pas affichée
+    const alertesAffichees = alertes.filter((alerte) => actions[alerte.cle]);
+
     return (
         <Card className="h-full gap-4 p-6 shadow-sm">
             <div>
@@ -204,7 +218,7 @@ const AlertesPedagogiquesCard = ({
                 </p>
             </div>
 
-            {alertes.length === 0 ? (
+            {alertesAffichees.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 py-6 text-center text-muted-foreground">
                     <CircleCheck
                         className="size-10 text-emerald-600 opacity-60"
@@ -214,11 +228,12 @@ const AlertesPedagogiquesCard = ({
                 </div>
             ) : (
                 <ul className="flex flex-col divide-y">
-                    {alertes.map((alerte) => (
+                    {alertesAffichees.map((alerte) => (
                         <li key={alerte.cle}>
                             <AlerteDepliable
                                 alerte={alerte}
                                 periodeId={periodeId}
+                                action={actions[alerte.cle] as ActionAlerte}
                             />
                         </li>
                     ))}

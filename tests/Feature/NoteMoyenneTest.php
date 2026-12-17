@@ -159,7 +159,8 @@ test('Le recalcul ne concerne que les inscrits de l\'année de la période', fun
         ->and(Moyenne::count())->toBe(2);
 });
 
-test('La moyenne d\'un bulletin publié n\'est pas modifiée par une nouvelle saisie', function () {
+// Décision du propriétaire (17/12/2026) : après publication du bulletin, les notes de l'étudiant sont figées
+test('Après publication du bulletin, la note est figée et la moyenne inchangée', function () {
     $evaluation = creerEvaluation();
 
     saisirNotes($evaluation, [
@@ -173,8 +174,15 @@ test('La moyenne d\'un bulletin publié n\'est pas modifiée par une nouvelle sa
         'statut' => 'PUBLIE',
     ]);
 
+    // Modifier la note de l'étudiant au bulletin publié : refusé
     saisirNotes($evaluation, [
         ['inscription_id' => $this->inscritA->id, 'valeur' => 18, 'est_absent' => false],
+        ['inscription_id' => $this->inscritB->id, 'valeur' => 18, 'est_absent' => false],
+    ])->assertStatus(422)->assertJsonValidationErrors(['notes']);
+
+    // Sa note renvoyée inchangée n'empêche pas de modifier celle des autres
+    saisirNotes($evaluation, [
+        ['inscription_id' => $this->inscritA->id, 'valeur' => 10, 'est_absent' => false],
         ['inscription_id' => $this->inscritB->id, 'valeur' => 18, 'est_absent' => false],
     ])->assertOk();
 

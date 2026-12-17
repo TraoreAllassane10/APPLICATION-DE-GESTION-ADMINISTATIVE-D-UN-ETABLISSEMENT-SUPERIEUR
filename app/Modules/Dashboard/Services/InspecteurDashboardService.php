@@ -4,8 +4,6 @@ namespace App\Modules\Dashboard\Services;
 
 use App\Models\AnneeUniversitaire;
 use App\Models\Bulletin;
-use App\Models\Enseignement;
-use App\Models\Evaluation;
 use App\Models\Inscription;
 use App\Models\Niveau;
 use App\Models\PeriodeAcademique;
@@ -17,8 +15,7 @@ use Illuminate\Support\Facades\DB;
  * Indicateurs du bloc pédagogique du tableau de bord (Inspecteur pédagogique et Administrateur).
  *
  * Lecture seule : ne recalcule ni moyenne ni rang, n'écrit jamais en base, sans cache.
- * - Une note est « saisie » si elle a une valeur (0 compris) ou si l'étudiant est marqué absent.
- * - Les notes attendues d'une évaluation = inscrits de l'année dans les classes de l'enseignement.
+ * Les calculs communs avec le tableau de bord du professeur sont dans SuiviPedagogiqueService.
  * - Moyenne générale et taux de réussite : lus dans bulletins.moyenne_generale (décision du propriétaire).
  */
 class InspecteurDashboardService
@@ -32,19 +29,13 @@ class InspecteurDashboardService
     // Ordre d'affichage des mentions enregistrées par BulletinService::determinerMention
     private const ORDRE_MENTIONS = ['Très Bien', 'Bien', 'Assez Bien', 'Passable', 'Insuffisant', 'Médiocre', 'Non évalué'];
 
-    // Nombre d'évaluations affichées dans « Dernières évaluations »
-    private const NOMBRE_DERNIERES_EVALUATIONS = 5;
-
-    // Nombre d'éléments listés sous chaque alerte « À traiter »
-    private const NOMBRE_ELEMENTS_PAR_ALERTE = 5;
+    public function __construct(private SuiviPedagogiqueService $suivi) {}
 
     public function getBlocPedagogique(AnneeUniversitaire $annee, ?int $periodeDemandee): array
     {
-        $periodes = PeriodeAcademique::where('annee_universitaire_id', $annee->id)
-            ->orderBy('date_debut')
-            ->get();
+        $periodes = $this->suivi->periodesDeLAnnee($annee->id);
 
-        $periode = $this->choisirPeriode($periodes, $periodeDemandee);
+        $periode = $this->suivi->choisirPeriode($periodes, $periodeDemandee);
 
         $bloc = [
             'periodes' => $periodes->map(fn ($p) => [
@@ -61,7 +52,7 @@ class InspecteurDashboardService
 
         if ($periodes->count() < self::NOMBRE_PERIODES_ATTENDU) {
             // Rien à lister : le lien mène directement aux périodes
-            $bloc['alertes'][] = $this->alerte(
+            $bloc['alertes'][] = $this->suivi->alerte(
                 'periodes_manquantes',
                 self::NOMBRE_PERIODES_ATTENDU - $periodes->count(),
                 'période(s) à définir pour cette année ('.self::NOMBRE_PERIODES_ATTENDU.' semestres attendus)',
@@ -74,9 +65,9 @@ class InspecteurDashboardService
             return $bloc;
         }
 
-        $bloc['periode'] = $this->decrirePeriode($periode);
+        $bloc['periode'] = $this->suivi->decrirePeriode($periode);
 
-        $evaluations = $this->avancementEvaluations($annee->id, $periode->id);
+        $evaluations = $this->suivi->avancementEvaluations($annee->id, $periode->id);
         $bulletins = $this->etatBulletins($annee->id, $periode->id);
 
         $bloc['indicateurs'] = [
@@ -84,7 +75,7 @@ class InspecteurDashboardService
                 'total' => $evaluations->count(),
                 'sansNote' => $evaluations->where('saisies', 0)->where('attendues', '>', 0)->count(),
             ],
-            'saisie' => $this->tauxSaisie($evaluations),
+            'saisie' => $this->suivi->tauxSaisie($evaluations),
             'resultats' => [
                 'moyenneGenerale' => $bulletins['moyenneGenerale'],
                 'tauxReussite' => $bulletins['tauxReussite'],
@@ -103,112 +94,9 @@ class InspecteurDashboardService
         );
 
         $bloc['mentions'] = $this->repartitionMentions($annee->id, $periode->id);
-        $bloc['dernieresEvaluations'] = $this->dernieresEvaluations($periode->id, $evaluations);
+        $bloc['dernieresEvaluations'] = $this->suivi->dernieresEvaluations($periode->id, $evaluations);
 
         return $bloc;
-    }
-
-    /**
-     * Période demandée si elle appartient à l'année, sinon celle qui contient aujourd'hui,
-     * sinon la dernière commencée, sinon la première.
-     */
-    private function choisirPeriode(Collection $periodes, ?int $periodeDemandee): ?PeriodeAcademique
-    {
-        if ($periodeDemandee) {
-            $demandee = $periodes->firstWhere('id', $periodeDemandee);
-            if ($demandee) {
-                return $demandee;
-            }
-        }
-
-        $aujourdhui = Carbon::today();
-
-        $enCours = $periodes->first(fn ($p) => Carbon::parse($p->date_debut)->lte($aujourdhui)
-            && Carbon::parse($p->date_fin)->gte($aujourdhui));
-
-        if ($enCours) {
-            return $enCours;
-        }
-
-        $derniereCommencee = $periodes->filter(fn ($p) => Carbon::parse($p->date_debut)->lte($aujourdhui))->last();
-
-        return $derniereCommencee ?? $periodes->first();
-    }
-
-    private function decrirePeriode(PeriodeAcademique $periode): array
-    {
-        $aujourdhui = Carbon::today();
-        $debut = Carbon::parse($periode->date_debut);
-        $fin = Carbon::parse($periode->date_fin);
-
-        if ($aujourdhui->lt($debut)) {
-            $statut = 'a_venir';
-        } elseif ($aujourdhui->gt($fin)) {
-            $statut = 'terminee';
-        } else {
-            $statut = 'en_cours';
-        }
-
-        return [
-            'id' => $periode->id,
-            'libelle' => $periode->libelle,
-            'date_debut' => $debut->toDateString(),
-            'date_fin' => $fin->toDateString(),
-            'statut' => $statut,
-            'joursRestants' => $statut === 'en_cours' ? (int) $aujourdhui->diffInDays($fin) : null,
-        ];
-    }
-
-    /**
-     * Pour chaque évaluation de la période : notes attendues et notes saisies.
-     *
-     * @return Collection<int, array{id:int, attendues:int, saisies:int}>
-     */
-    private function avancementEvaluations(int $anneeId, int $periodeId): Collection
-    {
-        $evaluations = Evaluation::withoutEagerLoads()
-            ->where('periode_academique_id', $periodeId)
-            ->withCount(['notes as notes_saisies' => function ($query) use ($anneeId) {
-                $query->where(fn ($q) => $q->whereNotNull('valeur')->orWhere('est_absent', true))
-                    ->whereHas('inscription', fn ($q) => $q->where('annee_universitaire_id', $anneeId));
-            }])
-            ->get(['id', 'enseignement_id']);
-
-        // Inscrits de l'année dans les classes de chaque enseignement (une seule requête)
-        $inscritsParEnseignement = DB::table('enseignement_classe')
-            ->join('inscription_niveau', 'inscription_niveau.niveau_id', '=', 'enseignement_classe.niveau_id')
-            ->join('inscriptions', 'inscriptions.id', '=', 'inscription_niveau.inscription_id')
-            ->where('inscriptions.annee_universitaire_id', $anneeId)
-            ->whereIn('enseignement_classe.enseignement_id', $evaluations->pluck('enseignement_id')->unique())
-            ->groupBy('enseignement_classe.enseignement_id')
-            ->selectRaw('enseignement_classe.enseignement_id, COUNT(DISTINCT inscriptions.id) as total')
-            ->pluck('total', 'enseignement_id');
-
-        return $evaluations->map(function ($evaluation) use ($inscritsParEnseignement) {
-            $attendues = (int) ($inscritsParEnseignement[$evaluation->enseignement_id] ?? 0);
-
-            return [
-                'id' => $evaluation->id,
-                'attendues' => $attendues,
-                // Une note hors des classes de l'enseignement ne doit pas dépasser 100 %
-                'saisies' => min((int) $evaluation->notes_saisies, $attendues),
-            ];
-        });
-    }
-
-    /**
-     * Pourcentage de notes saisies sur l'ensemble des évaluations (null si aucune note attendue).
-     */
-    private function tauxSaisie(Collection $evaluations): array
-    {
-        $attendues = $evaluations->sum('attendues');
-        $saisies = $evaluations->sum('saisies');
-
-        return [
-            'saisies' => $saisies,
-            'attendues' => $attendues,
-            'taux' => $attendues > 0 ? (int) floor($saisies / $attendues * 100) : null,
-        ];
     }
 
     private function etatBulletins(int $anneeId, int $periodeId): array
@@ -358,90 +246,17 @@ class InspecteurDashboardService
     }
 
     /**
-     * Dernières évaluations de la période, avec l'avancement de leur saisie.
-     */
-    private function dernieresEvaluations(int $periodeId, Collection $avancement): array
-    {
-        $avancementParId = $avancement->keyBy('id');
-
-        return Evaluation::with(['enseignement.cours', 'enseignement.niveaux', 'enseignement.professeur'])
-            ->where('periode_academique_id', $periodeId)
-            ->orderByDesc('date')
-            ->orderByDesc('id')
-            ->limit(self::NOMBRE_DERNIERES_EVALUATIONS)
-            ->get()
-            ->map(fn ($evaluation) => [
-                'id' => $evaluation->id,
-                'titre' => $evaluation->titre,
-                'type' => $evaluation->type,
-                'date' => $evaluation->date?->toDateString(),
-                'matiere' => $evaluation->enseignement?->cours?->nom,
-                'classes' => $evaluation->enseignement?->niveaux->pluck('nom')->join(', '),
-                'professeur' => $evaluation->enseignement?->professeur?->nom_prenom,
-                'saisies' => $avancementParId[$evaluation->id]['saisies'] ?? 0,
-                'attendues' => $avancementParId[$evaluation->id]['attendues'] ?? 0,
-            ])
-            ->all();
-    }
-
-    /**
      * Actions à faire, dans l'ordre de traitement. Chaque alerte a une clé que le front
      * associe à un lien (Wayfinder), et liste au plus NOMBRE_ELEMENTS_PAR_ALERTE éléments
      * concernés (totalElements donne leur nombre réel, pour « Tout voir »).
      */
     private function alertes(int $anneeId, PeriodeAcademique $periode, Collection $evaluations, array $bulletins, array $classes): array
     {
-        $alertes = [];
-
-        // Enseignements de l'année sans évaluation sur la période
-        $sansEvaluation = Enseignement::withoutEagerLoads()
-            ->where('annee_universitaire_id', $anneeId)
-            ->whereDoesntHave('evaluations', fn ($q) => $q->where('periode_academique_id', $periode->id));
-
-        $nombreSansEvaluation = (clone $sansEvaluation)->count();
-
-        if ($nombreSansEvaluation > 0) {
-            $elements = $sansEvaluation->with(['cours', 'niveaux', 'professeur'])
-                ->orderBy('id')
-                ->limit(self::NOMBRE_ELEMENTS_PAR_ALERTE)
-                ->get()
-                ->map(fn ($enseignement) => [
-                    'id' => $enseignement->id,
-                    'libelle' => $enseignement->cours?->nom ?? 'Matière inconnue',
-                    'detail' => $this->joindre([
-                        $enseignement->niveaux->pluck('nom')->join(', '),
-                        $enseignement->professeur?->nom_prenom,
-                    ]),
-                ]);
-
-            $alertes[] = $this->alerte('enseignements_sans_evaluation', $nombreSansEvaluation,
-                'enseignement(s) sans évaluation sur la période', $elements, $nombreSansEvaluation);
-        }
-
-        // Évaluations dont toutes les notes attendues ne sont pas saisies (les plus anciennes d'abord)
-        $incompletes = $evaluations->filter(fn ($e) => $e['saisies'] < $e['attendues'])->keyBy('id');
-
-        if ($incompletes->isNotEmpty()) {
-            $elements = Evaluation::withoutEagerLoads()
-                ->with(['enseignement.cours', 'enseignement.niveaux'])
-                ->whereIn('id', $incompletes->keys())
-                ->orderBy('date')
-                ->orderBy('id')
-                ->limit(self::NOMBRE_ELEMENTS_PAR_ALERTE)
-                ->get()
-                ->map(fn ($evaluation) => [
-                    'id' => $evaluation->id,
-                    'libelle' => $evaluation->titre,
-                    'detail' => $this->joindre([
-                        $evaluation->enseignement?->cours?->nom,
-                        $evaluation->enseignement?->niveaux->pluck('nom')->join(', '),
-                        $incompletes[$evaluation->id]['saisies'].' / '.$incompletes[$evaluation->id]['attendues'].' notes',
-                    ]),
-                ]);
-
-            $alertes[] = $this->alerte('notes_incompletes', $incompletes->count(),
-                'évaluation(s) avec des notes incomplètes', $elements, $incompletes->count());
-        }
+        // Enseignements sans évaluation, puis évaluations aux notes incomplètes
+        $alertes = array_values(array_filter([
+            $this->suivi->alerteEnseignementsSansEvaluation($anneeId, $periode->id),
+            $this->suivi->alerteNotesIncompletes($evaluations),
+        ]));
 
         // Bulletins : seulement quand la fin de la période approche (sinon alerte sans intérêt)
         $finProche = Carbon::today()->gte(
@@ -461,14 +276,14 @@ class InspecteurDashboardService
                 ->where('manquants', '>', 0)
                 ->sortByDesc('manquants');
 
-            $elements = $classesConcernees->take(self::NOMBRE_ELEMENTS_PAR_ALERTE)
+            $elements = $classesConcernees->take(SuiviPedagogiqueService::NOMBRE_ELEMENTS_PAR_ALERTE)
                 ->map(fn ($c) => [
                     'id' => $c['id'],
                     'libelle' => $c['nom'],
                     'detail' => $c['manquants'].' bulletin(s) non générés',
                 ]);
 
-            $alertes[] = $this->alerte('bulletins_non_generes', $nonGeneres,
+            $alertes[] = $this->suivi->alerte('bulletins_non_generes', $nonGeneres,
                 'bulletin(s) non générés', $elements, $classesConcernees->count());
         }
 
@@ -476,34 +291,17 @@ class InspecteurDashboardService
             $classesConcernees = collect($classes)
                 ->filter(fn ($c) => $c['bulletins']['brouillons'] + $c['bulletins']['valides'] > 0);
 
-            $elements = $classesConcernees->take(self::NOMBRE_ELEMENTS_PAR_ALERTE)
+            $elements = $classesConcernees->take(SuiviPedagogiqueService::NOMBRE_ELEMENTS_PAR_ALERTE)
                 ->map(fn ($c) => [
                     'id' => $c['id'],
                     'libelle' => $c['nom'],
                     'detail' => $c['bulletins']['brouillons'].' brouillon(s), '.$c['bulletins']['valides'].' validé(s)',
                 ]);
 
-            $alertes[] = $this->alerte('bulletins_non_publies', $bulletins['nonPublies'],
+            $alertes[] = $this->suivi->alerte('bulletins_non_publies', $bulletins['nonPublies'],
                 'bulletin(s) en brouillon ou validés, non publiés', $elements, $classesConcernees->count());
         }
 
         return $alertes;
-    }
-
-    private function alerte(string $cle, int $nombre, string $message, Collection $elements, int $totalElements): array
-    {
-        return [
-            'cle' => $cle,
-            'nombre' => $nombre,
-            'message' => $message,
-            'elements' => $elements->values()->all(),
-            'totalElements' => $totalElements,
-        ];
-    }
-
-    // Assemble les parties non vides d'un détail : « Comptabilité · BTS 1 · 18 / 25 notes »
-    private function joindre(array $parties): string
-    {
-        return collect($parties)->filter()->join(' · ');
     }
 }

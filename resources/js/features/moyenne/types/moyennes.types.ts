@@ -14,5 +14,7 @@ export interface Moyenne {
     moyenne_id: number;
     moyenne: number;
     rang: string;
-    appreciation: string;
+    appreciation: string | null;
+    /** Bulletin de la période publié : appréciation figée */
+    bulletinPublie?: boolean;
 }

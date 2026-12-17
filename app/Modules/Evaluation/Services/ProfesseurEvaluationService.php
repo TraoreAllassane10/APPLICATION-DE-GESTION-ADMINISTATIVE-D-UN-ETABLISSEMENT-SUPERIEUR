@@ -19,22 +19,13 @@ class ProfesseurEvaluationService extends EvaluationService
         parent::__construct($professeurEvaluationRepository, $calculMoyenneService);
     }
 
-    public function getProfesseurEvaluation(mixed $filtreEnseignement, mixed $filtrePeriode)
+    public function getProfesseurEvaluation(mixed $filtreEnseignement, mixed $filtrePeriode, mixed $filtreSaisie = null)
     {
         $user = Auth::user();
 
         $professeur = $this->professeurRepository->findByUserId($user->id);
 
-        return $this->professeurEvaluationRepository->allEvaluation($professeur->id, $filtreEnseignement, $filtrePeriode);
-    }
-
-    public function getDernieresEvaluation()
-    {
-        $user = Auth::user();
-
-        $professeur = $this->professeurRepository->findByUserId($user->id);
-
-        return $this->professeurEvaluationRepository->lastEvaluation($professeur->id);
+        return $this->professeurEvaluationRepository->allEvaluation($professeur->id, $filtreEnseignement, $filtrePeriode, $filtreSaisie);
     }
 
 }

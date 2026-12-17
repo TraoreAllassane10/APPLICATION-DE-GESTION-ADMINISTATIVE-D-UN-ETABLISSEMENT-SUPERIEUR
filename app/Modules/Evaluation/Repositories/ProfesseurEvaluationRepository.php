@@ -12,7 +12,7 @@ class ProfesseurEvaluationRepository extends EvaluationRepository
         return parent::__construct($anneeAcademiqueRepository);
     }
 
-    public function allEvaluation(string $professeurId, mixed $filtreEnseignement, mixed $filtrePeriode)
+    public function allEvaluation(string $professeurId, mixed $filtreEnseignement, mixed $filtrePeriode, mixed $filtreSaisie = null)
     {
 
         $anneActive = $this->anneeAcademiqueRepository->anneeActive();
@@ -34,25 +34,7 @@ class ProfesseurEvaluationRepository extends EvaluationRepository
                 $q->where('periode_academique_id', $filtrePeriode);
             });
 
-        return $query->latest()->paginate(20)->withQueryString();
+        return $this->avecAvancementSaisie($query, $filtreSaisie)->latest()->paginate(20)->withQueryString();
     }
 
-    public function lastEvaluation(string $professeurId)
-    {
-        $anneActive = $this->anneeAcademiqueRepository->anneeActive();
-
-        if (!$anneActive) {
-            return collect([]);
-        }
-
-        $evaluations = Evaluation::latest()->whereHas('enseignement', function ($q) use ($anneActive, $professeurId) {
-            $q->where('professeur_id', $professeurId)
-                ->where('annee_universitaire_id', $anneActive->id);
-        })
-            ->with('enseignement')
-            ->limit(5)
-            ->get();
-
-        return $evaluations;
-    }
 }

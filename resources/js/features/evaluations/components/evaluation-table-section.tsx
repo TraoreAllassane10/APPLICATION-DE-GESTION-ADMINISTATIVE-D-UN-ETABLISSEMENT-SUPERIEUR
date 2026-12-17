@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import useEvaluation from '../hooks/useEvaluation';
 import useEvaluationProfesseur from '../hooks/useEvaluationProfesseur';
+import AvancementSaisie from './AvancementSaisie';
 
 interface EvaluationTableSectionProps {
     evaluations: EvaluationData;
@@ -87,6 +88,7 @@ const EvaluationTableSection = ({
                         <TableHead className={enTete}>Coeff.</TableHead>
                         <TableHead className={enTete}>Matière</TableHead>
                         <TableHead className={enTete}>Période</TableHead>
+                        <TableHead className={enTete}>Notes saisies</TableHead>
                         <TableHead className={cn(enTete, 'w-[120px]')}>
                             <span className="sr-only">Actions</span>
                         </TableHead>
@@ -95,7 +97,7 @@ const EvaluationTableSection = ({
                 <TableBody>
                     {lignes.length === 0 ? (
                         <TableRow className="hover:bg-transparent">
-                            <TableCell colSpan={8} className="py-16">
+                            <TableCell colSpan={9} className="py-16">
                                 <div className="flex flex-col items-center gap-3 text-center">
                                     <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
                                         <ClipboardList
@@ -192,6 +194,17 @@ const EvaluationTableSection = ({
                                         ) : (
                                             '—'
                                         )}
+                                    </TableCell>
+
+                                    <TableCell className={cellule}>
+                                        <AvancementSaisie
+                                            saisies={Number(
+                                                evaluation.notes_saisies ?? 0,
+                                            )}
+                                            attendues={Number(
+                                                evaluation.notes_attendues ?? 0,
+                                            )}
+                                        />
                                     </TableCell>
 
                                     <TableCell

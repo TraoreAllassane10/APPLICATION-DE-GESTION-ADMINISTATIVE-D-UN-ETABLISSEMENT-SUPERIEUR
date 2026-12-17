@@ -10,7 +10,14 @@ import {
 import { Enseignement } from '@/features/enseignement/types/enseignement.types';
 import { Periode } from '@/types';
 import { router, usePage } from '@inertiajs/react';
-import { BookOpen, Calendar, Search, SlidersHorizontal, X } from 'lucide-react';
+import {
+    BookOpen,
+    Calendar,
+    ClipboardPen,
+    Search,
+    SlidersHorizontal,
+    X,
+} from 'lucide-react';
 import { useState } from 'react';
 import useEvaluation from '../hooks/useEvaluation';
 import useEvaluationProfesseur from '../hooks/useEvaluationProfesseur';
@@ -22,7 +29,7 @@ interface EvaluationFiltresSectionProps {
 }
 
 interface FiltresProps {
-    filters?: { enseignement?: string; periode?: string };
+    filters?: { enseignement?: string; periode?: string; saisie?: string };
     [key: string]: unknown;
 }
 
@@ -41,7 +48,14 @@ const EvaluationFiltresSection = ({
         filters?.periode ?? 'all',
     );
 
-    const hasFilters = filtreEnseignement !== 'all' || filtrePeriode !== 'all';
+    const [filtreSaisie, setFiltreSaisie] = useState<string>(
+        filters?.saisie ?? 'all',
+    );
+
+    const hasFilters =
+        filtreEnseignement !== 'all' ||
+        filtrePeriode !== 'all' ||
+        filtreSaisie !== 'all';
 
     const { filterEvaluation } = useEvaluation();
     const { filterEvaluation: filterEvaluationProfesseur } =
@@ -51,16 +65,21 @@ const EvaluationFiltresSection = ({
 
     const handleSearch = () => {
         if (pathname.startsWith('/professeur')) {
-            filterEvaluationProfesseur(filtreEnseignement, filtrePeriode);
+            filterEvaluationProfesseur(
+                filtreEnseignement,
+                filtrePeriode,
+                filtreSaisie,
+            );
             return;
         }
 
-        filterEvaluation(filtreEnseignement, filtrePeriode);
+        filterEvaluation(filtreEnseignement, filtrePeriode, filtreSaisie);
     };
 
     const handleReset = () => {
         setFiltreEnseignement('all');
         setFiltrePeriode('all');
+        setFiltreSaisie('all');
 
         if (pathname.startsWith('/professeur')) {
             router.visit('/professeur/evaluations');
@@ -138,6 +157,28 @@ const EvaluationFiltresSection = ({
                                 </div>
                             </SelectItem>
                         ))}
+                    </SelectContent>
+                </Select>
+
+                <Select value={filtreSaisie} onValueChange={setFiltreSaisie}>
+                    <SelectTrigger
+                        id="filter-saisie"
+                        aria-label="Filtrer par saisie des notes"
+                        className="w-full sm:w-[220px]"
+                    >
+                        <SelectValue placeholder="Toutes les saisies" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">Toutes les saisies</SelectItem>
+                        <SelectItem value="incomplete">
+                            <div className="flex items-center gap-2">
+                                <ClipboardPen
+                                    className="size-4 shrink-0 text-muted-foreground"
+                                    aria-hidden
+                                />
+                                <span>Saisie incomplète</span>
+                            </div>
+                        </SelectItem>
                     </SelectContent>
                 </Select>
 

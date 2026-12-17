@@ -1,10 +1,11 @@
-import { router } from '@inertiajs/react';
 import axios from 'axios';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 
 export default function useProfesseurMoyenne() {
     const [loading, setLoading] = useState<boolean>(false);
+    // Enregistrement d'une appréciation : distinct de loading pour ne pas masquer le tableau
+    const [enregistrement, setEnregistrement] = useState<boolean>(false);
 
     const getMoyennes = async (
         classeId: number,
@@ -33,12 +34,14 @@ export default function useProfesseurMoyenne() {
         }
     };
 
+    // Enregistre une appréciation sans recharger la page : renvoie true si elle est enregistrée,
+    // pour que la page mette à jour sa liste (sinon l'ancienne valeur restait affichée)
     const udpateAppreciation = async (
         moyenneId: number,
         appreciation: string,
-    ) => {
+    ): Promise<boolean> => {
         try {
-            setLoading(true);
+            setEnregistrement(true);
 
             const response = await axios.post(
                 `/professeur/moyennes/${moyenneId}/update-appreciation`,
@@ -46,11 +49,9 @@ export default function useProfesseurMoyenne() {
             );
 
             if (response.data.success) {
-                router.reload()
-                toast.success('Appréciation mis à jour avec succès !');
+                toast.success('Appréciation mise à jour avec succès !');
+                return true;
             }
-
-            return response.data;
         } catch (error) {
             console.log(
                 "Erreur survenue lors de la mise à jour d'une appréciation : ",
@@ -61,9 +62,11 @@ export default function useProfesseurMoyenne() {
                 toast.error(error.response?.data.message);
             }
         } finally {
-            setLoading(false);
+            setEnregistrement(false);
         }
+
+        return false;
     };
 
-    return { getMoyennes, udpateAppreciation, loading };
+    return { getMoyennes, udpateAppreciation, loading, enregistrement };
 }

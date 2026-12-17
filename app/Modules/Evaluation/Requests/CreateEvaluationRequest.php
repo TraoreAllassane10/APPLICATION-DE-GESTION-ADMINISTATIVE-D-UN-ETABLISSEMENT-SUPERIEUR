@@ -2,7 +2,10 @@
 
 namespace App\Modules\Evaluation\Requests;
 
+use App\Models\Enseignement;
+use App\Models\PeriodeAcademique;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class CreateEvaluationRequest extends FormRequest
 {
@@ -60,6 +63,31 @@ class CreateEvaluationRequest extends FormRequest
             'coefficient.required' => 'Veuillez saisir le coefficient',
             'coefficient.integer' => 'Le coefficient doit être un entier.',
             'coefficient.min' => 'Veuillez saisir le coefficient',
+        ];
+    }
+
+    /**
+     * La période doit être de la même année que l'enseignement : on ne crée pas
+     * d'évaluation sur un enseignement d'une année passée.
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $enseignement = Enseignement::withoutEagerLoads()->find($this->input('enseignement_id'));
+                $periode = PeriodeAcademique::withoutEagerLoads()->find($this->input('periode_academique_id'));
+
+                if ($enseignement && $periode && (int) $enseignement->annee_universitaire_id !== (int) $periode->annee_universitaire_id) {
+                    $validator->errors()->add(
+                        'periode_academique_id',
+                        "La période doit appartenir à l'année de l'enseignement."
+                    );
+                }
+            },
         ];
     }
 }

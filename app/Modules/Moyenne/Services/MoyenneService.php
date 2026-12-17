@@ -2,6 +2,7 @@
 
 namespace App\Modules\Moyenne\Services;
 
+use App\Models\Bulletin;
 use App\Models\Moyenne;
 use App\Models\Niveau;
 use App\Models\PeriodeAcademique;
@@ -44,6 +45,14 @@ class MoyenneService
             ->whereIn('inscription_id', $niveau->inscriptions->pluck('id'))
             ->get()
             ->keyBy('inscription_id');
+
+        // Bulletins publiés de la période : appréciations figées pour ces étudiants
+        $inscriptionsBulletinPublie = Bulletin::withoutEagerLoads()
+            ->where('periode_academique_id', $periodeId)
+            ->where('statut', 'PUBLIE')
+            ->whereIn('inscription_id', $niveau->inscriptions->pluck('id'))
+            ->pluck('inscription_id')
+            ->map(fn ($id) => (int) $id);
 
         // Calcule la moyenne de chaque etudiant (formule unique : CalculMoyenneService)
         foreach ($niveau->inscriptions as $inscrit) {
@@ -89,6 +98,7 @@ class MoyenneService
                 "moyenne_id" => $moyenne?->id,
                 "moyenne" => $moyenne?->valeur !== null ? (float) $moyenne->valeur : null,
                 "appreciation" => $moyenne?->appreciation,
+                "bulletinPublie" => $inscriptionsBulletinPublie->contains((int) $inscrit->id),
                 "rang" => null,
             ];
         }

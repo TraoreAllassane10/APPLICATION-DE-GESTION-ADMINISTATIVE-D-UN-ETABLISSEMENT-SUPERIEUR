@@ -6,54 +6,66 @@ import MoyenneTableauSection from '@/features/moyenne/components/MoyenneTableauS
 import useProfesseurMoyenne from '@/features/moyenne/hooks/useProfesseurMoyenne';
 import { Moyenne } from '@/features/moyenne/types/moyennes.types';
 import AppLayout from '@/layouts/app-layout';
+import { moyennes as moyennesRoute } from '@/routes/professeur';
 import { Auth, BreadcrumbItem, DataNiveau, Periode } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
 import { BookOpen, Loader } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Notes & Moyennes', href: '/moyennes' },
+    { title: 'Notes & Moyennes', href: moyennesRoute().url },
 ];
 
 interface MoyenneProps {
     niveaux: DataNiveau[];
     periodes: Periode[];
+    /** Présélection venue de l'URL (?classe&enseignement&periode), déjà vérifiée par le serveur */
+    filtres?: {
+        classe: number | null;
+        enseignement: number | null;
+        periode: number | null;
+    };
     auth: Auth;
     [key: string]: unknown;
 }
 
+const enTexte = (valeur: number | null | undefined) =>
+    valeur ? String(valeur) : '';
+
 export default function Index() {
-    const { niveaux, periodes, auth } = usePage<MoyenneProps>().props;
-    
-    const [selectedEnseignementId, setSelectedEnseignementId] = useState<string>('');
-    const [selectedClasseId, setSelectedClasseId] = useState<string>('');
-    const [selectedPeriodeId, setSelectedPeriodeId] = useState<string>('');
-    const [enseignements, setEnseignements] = useState<Enseignement[]>([]);
+    const { niveaux, periodes, filtres, auth } = usePage<MoyenneProps>().props;
+
+    const [selectedEnseignementId, setSelectedEnseignementId] =
+        useState<string>(enTexte(filtres?.enseignement));
+    const [selectedClasseId, setSelectedClasseId] = useState<string>(
+        enTexte(filtres?.classe),
+    );
+    const [selectedPeriodeId, setSelectedPeriodeId] = useState<string>(
+        enTexte(filtres?.periode),
+    );
     const [moyennes, setMoyennes] = useState<Moyenne[]>([]);
     const [coefficient, setCoefficient] = useState<string>('');
 
-    const { getMoyennes, udpateAppreciation, loading } = useProfesseurMoyenne();
+    const { getMoyennes, udpateAppreciation, loading, enregistrement } =
+        useProfesseurMoyenne();
     const { updateCoefficientEnseignementInclasse } = useEnseignement();
 
-    // Récupère les enseignements de la classe sélectionnée
-    useEffect(() => {
+    // Enseignements du professeur connecté dans la classe sélectionnée
+    const enseignements = useMemo(
+        () =>
+            (niveaux
+                .find((n) => n.id === Number(selectedClasseId))
+                ?.enseignements?.filter(
+                    (ens) => ens.professeur.id === auth.user.professeur?.id,
+                ) ?? []) as Enseignement[],
+        [niveaux, selectedClasseId, auth.user.professeur?.id],
+    );
+
+    // Changer de classe annule le choix de l'enseignement (il dépend de la classe)
+    const changerClasse = (classeId: string) => {
+        setSelectedClasseId(classeId);
         setSelectedEnseignementId('');
-        setEnseignements([]);
-
-        // Tous les enseignements de la classe selectionnée
-        const enseignementClasseSelectionnee = niveaux.find(
-            (n) => n.id === Number(selectedClasseId),
-        )?.enseignements;
-
-        // Les enseignements du professeur connecté dans parmi ceux de la classe
-        const enseignementProfesseurConnecte = enseignementClasseSelectionnee?.filter((ens) => {
-            return ens.professeur.id === auth.user.professeur?.id
-        })
-
-        if (enseignementProfesseurConnecte) {
-            setEnseignements(enseignementProfesseurConnecte as Enseignement[]);
-        }
-    }, [selectedClasseId, niveaux]);
+    };
 
     // Récupération des moyennes des étudiants
     useEffect(() => {
@@ -65,12 +77,14 @@ export default function Index() {
                     Number(selectedPeriodeId),
                 );
 
-                setMoyennes(result.data ?? []);
-                setCoefficient(String(result.coefficient ?? ''));
+                setMoyennes(result?.data ?? []);
+                setCoefficient(String(result?.coefficient ?? ''));
             }
 
             loadMoyennes();
         }
+        // getMoyennes est recréée à chaque rendu : seule la sélection déclenche le chargement
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedClasseId, selectedEnseignementId, selectedPeriodeId]);
 
     const handleUpdateCoefficient = async () => {
@@ -81,9 +95,23 @@ export default function Index() {
         );
     };
 
-    const handleUpdateAppreciation = async (moyenneId: number, appreciation: string) => {
-        await udpateAppreciation(moyenneId, appreciation);
-    }
+    // Met à jour la ligne dès que le serveur confirme : pas besoin de recharger la page
+    const handleUpdateAppreciation = async (
+        moyenneId: number,
+        appreciation: string,
+    ) => {
+        const enregistree = await udpateAppreciation(moyenneId, appreciation);
+
+        if (enregistree) {
+            setMoyennes((courantes) =>
+                courantes.map((moyenne) =>
+                    moyenne.moyenne_id === moyenneId
+                        ? { ...moyenne, appreciation }
+                        : moyenne,
+                ),
+            );
+        }
+    };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -97,7 +125,7 @@ export default function Index() {
                     niveaux={niveaux}
                     periodes={periodes}
                     selectedClasseId={selectedClasseId}
-                    onSelectedClasseId={setSelectedClasseId}
+                    onSelectedClasseId={changerClasse}
                     selectedEnseignementId={selectedEnseignementId}
                     onSelectedEnseignementId={setSelectedEnseignementId}
                     selectedPeriodeId={selectedPeriodeId}
@@ -112,7 +140,8 @@ export default function Index() {
                     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-20 text-center text-muted-foreground">
                         <BookOpen className="mb-3 h-12 w-12 opacity-20" />
                         <p className="text-sm font-medium">
-                            Sélectionnez un enseignement, une classe et une période
+                            Sélectionnez un enseignement, une classe et une
+                            période
                         </p>
                         <p className="mt-1 text-xs">
                             Les notes et moyennes s'afficheront ici.
@@ -125,6 +154,7 @@ export default function Index() {
                         onChangeCoefficient={setCoefficient}
                         onUpdateCoefficient={handleUpdateCoefficient}
                         onUpdateAppreciation={handleUpdateAppreciation}
+                        enregistrement={enregistrement}
                     />
                 )}
             </div>

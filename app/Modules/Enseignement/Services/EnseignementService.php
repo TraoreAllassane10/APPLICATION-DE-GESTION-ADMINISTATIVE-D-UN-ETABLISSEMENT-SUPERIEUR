@@ -57,9 +57,21 @@ class EnseignementService
         return Enseignement::where("id", $id)->first();
     }
 
+    /**
+     * Enseignements du professeur sur l'année de travail (formulaire et filtres de l'espace professeur).
+     * Sans filtre d'année, les enseignements des années passées étaient proposés.
+     */
     public function getEnseignementByProfesseurId(string $professeurId)
     {
-        return Enseignement::where('professeur_id', $professeurId)->get();
+        $anneeActive = $this->anneeAcademiqueService->getAnneeActive();
+
+        if (!$anneeActive) {
+            return collect();
+        }
+
+        return Enseignement::where('professeur_id', $professeurId)
+            ->where('annee_universitaire_id', $anneeActive->id)
+            ->get();
     }
 
     public function createEnseignement(string $coursId, string $professeurId)

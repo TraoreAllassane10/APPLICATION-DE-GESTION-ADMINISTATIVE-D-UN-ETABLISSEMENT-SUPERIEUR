@@ -1,6 +1,8 @@
 export interface EtudiantNote {
     id: number;
     nom: string;
+    /** Classes de l'étudiant parmi celles de l'enseignement (filtre « Classe ») */
+    classes?: number[];
     note: number | null;
     absent: boolean;
 }

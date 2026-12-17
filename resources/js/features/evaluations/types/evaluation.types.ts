@@ -12,6 +12,9 @@ export interface Evaluation {
     coefficient: number;
     note_maximale: number;
     est_transmise: boolean;
+    /** Calculés par la liste des évaluations (EvaluationRepository::avecAvancementSaisie) */
+    notes_saisies?: number;
+    notes_attendues?: number;
 
     enseignement: Enseignement;
     periode_academique: Periode;

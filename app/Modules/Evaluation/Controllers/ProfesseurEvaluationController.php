@@ -37,7 +37,7 @@ class ProfesseurEvaluationController extends Controller
         $filtrePeriode = $request->query('periode') ?? "all";
         $filtreEnseignement = $request->query('enseignement') ?? "all";
 
-        $evaluations = $this->professeurEvaluationService->getProfesseurEvaluation($filtreEnseignement, $filtrePeriode);
+        $evaluations = $this->professeurEvaluationService->getProfesseurEvaluation($filtreEnseignement, $filtrePeriode, $request->query('saisie'));
         $periodes = $this->periodeAcademiqueService->all();
 
         // Recupere tous les enseignements du professeur connecté
@@ -49,11 +49,11 @@ class ProfesseurEvaluationController extends Controller
             'evaluations' => $evaluations,
             "enseignements" => $enseignements,
             "periodes" => $periodes,
-            "filters" => $request->only(["enseignement", "periode"])
+            "filters" => $request->only(["enseignement", "periode", "saisie"])
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
         // Recupere tous les enseignements de professeur connecté
         $user = Auth::user();
@@ -61,10 +61,19 @@ class ProfesseurEvaluationController extends Controller
         $enseignements = $this->enseignementService->getEnseignementByProfesseurId($professeur->id);
         $periodes = $this->periodeAcademiqueService->all();
 
+        // ?enseignement=&periode= : présélection (liens du tableau de bord),
+        // ignorée si l'élément n'appartient pas aux listes proposées
+        $enseignementDemande = $request->integer('enseignement');
+        $periodeDemandee = $request->integer('periode');
+
         return Inertia::render('EspaceProfesseur/evaluation/Create', [
             "enseignements" => $enseignements,
             "periodes" => $periodes,
-            "type_evaluations" => TypeEvaluationEnum::cases()
+            "type_evaluations" => TypeEvaluationEnum::cases(),
+            "valeursInitiales" => [
+                "enseignement" => $enseignements->contains('id', $enseignementDemande) ? $enseignementDemande : null,
+                "periode" => collect($periodes)->contains('id', $periodeDemandee) ? $periodeDemandee : null,
+            ],
         ]);
     }
 

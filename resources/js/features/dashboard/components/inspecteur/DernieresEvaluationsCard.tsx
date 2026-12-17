@@ -1,4 +1,3 @@
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import {
     Table,
@@ -8,8 +7,10 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import AvancementSaisie from '@/features/evaluations/components/AvancementSaisie';
 import { evaluations } from '@/routes';
 import { create as notesCreate } from '@/routes/notes';
+import type { RouteDefinition } from '@/wayfinder';
 import { Link } from '@inertiajs/react';
 import dayjs from 'dayjs';
 import { ClipboardList } from 'lucide-react';
@@ -17,35 +18,18 @@ import { DerniereEvaluation } from '../../types/dashboard.types';
 
 interface DernieresEvaluationsCardProps {
     dernieresEvaluations: DerniereEvaluation[];
+    /** Liste complète (par défaut : évaluations de l'inspecteur et de l'administrateur) */
+    lienListe?: RouteDefinition<'get'>;
+    /** Page des notes d'une évaluation */
+    lienNotes?: (evaluationId: number) => RouteDefinition<'get'>;
+    libelleAction?: string;
 }
-
-// Badge d'avancement : complet (vert), partiel, ou aucune note
-const AvancementSaisie = ({
-    saisies,
-    attendues,
-}: Pick<DerniereEvaluation, 'saisies' | 'attendues'>) => {
-    if (attendues === 0) {
-        return <span className="text-sm text-muted-foreground">—</span>;
-    }
-
-    const complet = saisies >= attendues;
-
-    return (
-        <Badge
-            variant={complet ? 'default' : 'outline'}
-            className={
-                complet
-                    ? 'bg-emerald-600 text-white tabular-nums'
-                    : 'tabular-nums'
-            }
-        >
-            {saisies} / {attendues}
-        </Badge>
-    );
-};
 
 const DernieresEvaluationsCard = ({
     dernieresEvaluations,
+    lienListe = evaluations(),
+    lienNotes = notesCreate,
+    libelleAction = 'Voir les notes',
 }: DernieresEvaluationsCardProps) => {
     return (
         <Card className="gap-4 p-6 shadow-sm">
@@ -60,7 +44,7 @@ const DernieresEvaluationsCard = ({
                     </p>
                 </div>
                 <Link
-                    href={evaluations()}
+                    href={lienListe}
                     className="text-sm font-medium text-primary hover:underline"
                 >
                     Tout voir
@@ -137,10 +121,10 @@ const DernieresEvaluationsCard = ({
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <Link
-                                            href={notesCreate(evaluation.id)}
+                                            href={lienNotes(evaluation.id)}
                                             className="text-sm font-medium whitespace-nowrap text-primary hover:underline"
                                         >
-                                            Voir les notes
+                                            {libelleAction}
                                             <span className="sr-only">
                                                 {' '}
                                                 de {evaluation.titre}

@@ -27,7 +27,7 @@ class EvaluationController extends Controller
         $filtreEnseignement = $request->query('enseignement') ?? "all";
         $filtrePeriode = $request->query('periode') ?? "all";
 
-        $evaluations = $this->evaluationService->getEvaluationsPaginate($filtreEnseignement, $filtrePeriode);
+        $evaluations = $this->evaluationService->getEvaluationsPaginate($filtreEnseignement, $filtrePeriode, $request->query('saisie'));
         $enseignements = $this->enseignementService->getEnseignements();
         $periodes = $this->periodeAcademiqueService->all();
 
@@ -35,7 +35,7 @@ class EvaluationController extends Controller
             "evaluations" => $evaluations,
             "enseignements" => $enseignements,
             "periodes" => $periodes,
-            "filters" => $request->only(["enseignement", "periode"])
+            "filters" => $request->only(["enseignement", "periode", "saisie"])
         ]);
     }
 
