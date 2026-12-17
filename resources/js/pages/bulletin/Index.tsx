@@ -99,6 +99,7 @@ export default function Index() {
         setIsMassGenerationOpen(true);
     };
 
+    // Régénération des bulletions en masse
     const handleExecuterGenerationMasse = async () => {
         if (selectedClasse && selectedPeriode) {
             await genererBulletins(
