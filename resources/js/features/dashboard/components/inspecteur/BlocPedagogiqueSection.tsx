@@ -1,9 +1,7 @@
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { dashboard, periodes as periodesRoute } from '@/routes';
 import { Link, router } from '@inertiajs/react';
-import dayjs from 'dayjs';
 import {
     CalendarRange,
     ClipboardList,
@@ -11,7 +9,11 @@ import {
     PenLine,
     TrendingUp,
 } from 'lucide-react';
-import { BlocPedagogique, PeriodeDashboard } from '../../types/dashboard.types';
+import { BlocPedagogique } from '../../types/dashboard.types';
+import {
+    DescriptionPeriode,
+    SelecteurPeriode,
+} from '../PeriodeDashboardEntete';
 import StatCardDashboard from '../StatCardDashboard';
 import AlertesPedagogiquesCard from './AlertesPedagogiquesCard';
 import AvancementClassesCard from './AvancementClassesCard';
@@ -31,22 +33,10 @@ const ICONE_ACCENT =
 const ICONE_SUCCES =
     'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400';
 
-const formatDate = (date: string) => dayjs(date).format('DD/MM/YYYY');
-
 const formatMoyenne = (moyenne: number) =>
     new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(
         moyenne,
     );
-
-const statutPeriode = (periode: PeriodeDashboard) => {
-    if (periode.statut === 'en_cours') {
-        const jours = periode.joursRestants ?? 0;
-        return jours === 0
-            ? 'En cours · se termine aujourd’hui'
-            : `En cours · fin dans ${jours} jour${jours > 1 ? 's' : ''}`;
-    }
-    return periode.statut === 'terminee' ? 'Terminée' : 'À venir';
-};
 
 const changerPeriode = (id: number) => {
     router.get(
@@ -86,51 +76,14 @@ const BlocPedagogiqueSection = ({ pedagogie }: BlocPedagogiqueSectionProps) => {
                     >
                         Suivi pédagogique
                     </h2>
-                    {periode && (
-                        <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                            <span>
-                                {periode.libelle} · du{' '}
-                                {formatDate(periode.date_debut)} au{' '}
-                                {formatDate(periode.date_fin)}
-                            </span>
-                            <Badge
-                                variant={
-                                    periode.statut === 'en_cours'
-                                        ? 'default'
-                                        : 'secondary'
-                                }
-                            >
-                                {statutPeriode(periode)}
-                            </Badge>
-                        </p>
-                    )}
+                    {periode && <DescriptionPeriode periode={periode} />}
                 </div>
 
-                {periodes.length > 1 && (
-                    <div
-                        role="group"
-                        aria-label="Choix de la période"
-                        className="inline-flex gap-1 rounded-lg border bg-muted/40 p-1"
-                    >
-                        {periodes.map((p) => {
-                            const active = p.id === periode?.id;
-                            return (
-                                <Button
-                                    key={p.id}
-                                    type="button"
-                                    size="sm"
-                                    variant={active ? 'default' : 'ghost'}
-                                    aria-pressed={active}
-                                    onClick={() =>
-                                        !active && changerPeriode(p.id)
-                                    }
-                                >
-                                    {p.libelle}
-                                </Button>
-                            );
-                        })}
-                    </div>
-                )}
+                <SelecteurPeriode
+                    periodes={periodes}
+                    periodeId={periode?.id ?? null}
+                    onChange={changerPeriode}
+                />
             </div>
 
             {!periode || !indicateurs ? (

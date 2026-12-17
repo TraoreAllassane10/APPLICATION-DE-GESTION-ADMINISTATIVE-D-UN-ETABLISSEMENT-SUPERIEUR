@@ -27,7 +27,8 @@ export type CleAlertePedagogique =
     | 'enseignements_sans_evaluation'
     | 'notes_incompletes'
     | 'bulletins_non_generes'
-    | 'bulletins_non_publies';
+    | 'bulletins_non_publies'
+    | 'appreciations_manquantes';
 
 export interface PeriodeDashboard {
     id: number;
@@ -96,5 +97,37 @@ export interface BlocPedagogique {
     alertes: AlertePedagogique[];
     classes: AvancementClasse[];
     mentions: RepartitionMention[];
+    dernieresEvaluations: DerniereEvaluation[];
+}
+
+// Tableau de bord du professeur : uniquement ses enseignements de l'année
+export interface IndicateursProfesseur {
+    cours: { matieres: number; classes: number };
+    evaluations: { total: number; sansNote: number } | null;
+    saisie: { saisies: number; attendues: number; taux: number | null } | null;
+    resultats: { moyenne: number | null; tauxReussite: number | null } | null;
+}
+
+// Une ligne par enseignement et par classe
+export interface ClasseProfesseur {
+    enseignementId: number;
+    niveauId: number;
+    matiere: string;
+    classe: string;
+    inscrits: number;
+    evaluations: number;
+    tauxSaisie: number | null;
+    moyenne: number | null;
+    minimum: number | null;
+    maximum: number | null;
+    sousDix: number;
+}
+
+export interface TableauProfesseur {
+    periodes: { id: number; libelle: string }[];
+    periode: PeriodeDashboard | null;
+    indicateurs: IndicateursProfesseur;
+    alertes: AlertePedagogique[];
+    classes: ClasseProfesseur[];
     dernieresEvaluations: DerniereEvaluation[];
 }

@@ -1,6 +1,8 @@
-import { Save, Users } from 'lucide-react';
+import { Lock, Save, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -20,7 +22,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import useEvaluationProfesseur from '@/features/evaluations/hooks/useEvaluationProfesseur';
 import { Evaluation } from '@/features/evaluations/types/evaluation.types';
 import useProfesseurNote from '@/features/note/hooks/useProfesseurNote';
 import { EtudiantNote } from '@/features/note/types/note.types';
@@ -55,11 +56,17 @@ function getAppreciation(note: number | null, absent: boolean) {
 
 interface SaisieProps {
     evaluation: Evaluation;
+    /** Inscriptions dont le bulletin de la période est publié : notes non modifiables */
+    inscriptionsVerrouillees: number[];
     [key: string]: unknown;
 }
 
 export default function Saisie() {
-    const { evaluation } = usePage<SaisieProps>().props;
+    const { evaluation, inscriptionsVerrouillees = [] } =
+        usePage<SaisieProps>().props;
+
+    const estVerrouille = (inscriptionId: number) =>
+        inscriptionsVerrouillees.includes(inscriptionId);
 
     let initialEtudiant: EtudiantNote[] = [];
 
@@ -134,10 +141,7 @@ export default function Saisie() {
 
                 return {
                     ...student,
-                    note: Math.min(
-                        evaluation.note_maximale,
-                        Math.max(0, note),
-                    ),
+                    note: Math.min(evaluation.note_maximale, Math.max(0, note)),
                 };
             }),
         );
@@ -227,6 +231,18 @@ export default function Saisie() {
                         {loading ? 'Enregistrement...' : 'Enregistrer'}
                     </Button>
                 </div>
+
+                {inscriptionsVerrouillees.length > 0 && (
+                    <Alert>
+                        <Lock aria-hidden="true" />
+                        <AlertDescription>
+                            Le bulletin de {inscriptionsVerrouillees.length}{' '}
+                            étudiant
+                            {inscriptionsVerrouillees.length > 1 ? 's' : ''} est
+                            publié : leurs notes ne sont plus modifiables.
+                        </AlertDescription>
+                    </Alert>
+                )}
 
                 {/* Filtres */}
                 <Card>
@@ -348,6 +364,17 @@ export default function Saisie() {
                                                     <span className="font-medium">
                                                         {student.nom}
                                                     </span>
+                                                    {estVerrouille(
+                                                        student.id,
+                                                    ) && (
+                                                        <Badge
+                                                            variant="secondary"
+                                                            className="ml-2"
+                                                        >
+                                                            <Lock aria-hidden="true" />
+                                                            Bulletin publié
+                                                        </Badge>
+                                                    )}
                                                 </TableCell>
 
                                                 {/* Note */}
@@ -365,7 +392,10 @@ export default function Saisie() {
                                                                 ''
                                                             }
                                                             disabled={
-                                                                student.absent
+                                                                student.absent ||
+                                                                estVerrouille(
+                                                                    student.id,
+                                                                )
                                                             }
                                                             onChange={(
                                                                 event,
@@ -395,6 +425,9 @@ export default function Saisie() {
                                                             checked={
                                                                 student.absent
                                                             }
+                                                            disabled={estVerrouille(
+                                                                student.id,
+                                                            )}
                                                             onCheckedChange={(
                                                                 checked,
                                                             ) =>

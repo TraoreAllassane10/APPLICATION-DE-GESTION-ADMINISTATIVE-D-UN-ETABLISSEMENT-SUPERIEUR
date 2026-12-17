@@ -1,238 +1,237 @@
-import StatCard from '@/components/StatCard';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import { Evaluation } from '@/features/evaluations/types/evaluation.types';
+    DescriptionPeriode,
+    SelecteurPeriode,
+} from '@/features/dashboard/components/PeriodeDashboardEntete';
+import StatCardDashboard from '@/features/dashboard/components/StatCardDashboard';
+import AlertesPedagogiquesCard, {
+    ActionsAlertes,
+    parametres,
+} from '@/features/dashboard/components/inspecteur/AlertesPedagogiquesCard';
+import DernieresEvaluationsCard from '@/features/dashboard/components/inspecteur/DernieresEvaluationsCard';
+import MesClassesCard from '@/features/dashboard/components/professeur/MesClassesCard';
+import { TableauProfesseur } from '@/features/dashboard/types/dashboard.types';
 import AppLayout from '@/layouts/app-layout';
+import { dashboard, evaluations, moyennes } from '@/routes/professeur';
+import { create as evaluationsCreate } from '@/routes/professeur/evaluations';
+import { create as notesCreate } from '@/routes/professeur/notes';
+import { BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowRight, ClipboardList, GraduationCap, Users } from 'lucide-react';
-import { useEffect } from 'react';
+import {
+    BookOpen,
+    CalendarRange,
+    ClipboardList,
+    ClipboardPen,
+    MessageSquareText,
+    PenLine,
+    Plus,
+    TrendingUp,
+} from 'lucide-react';
 
-interface Niveau {
-    id: number;
-    nom: string;
-    [key: string]: unknown;
-}
-
-interface Cours {
-    id: number;
-    nom: string;
-    [key: string]: unknown;
-}
-
-interface Enseignement {
-    id?: number;
-    coefficient?: number | string;
-    niveaux?: Niveau[];
-    cours?: Cours[];
-    [key: string]: unknown;
-}
-
-interface ProfesseurExtended {
-    id: number;
-    nom_prenom: string;
-    email: string;
-    telephone?: string;
-    specialite?: string;
-    avatar?: string;
-    enseignements?: Enseignement[];
-    [key: string]: unknown;
-}
+const breadcrumbs: BreadcrumbItem[] = [
+    { title: 'Tableau de bord', href: dashboard().url },
+];
 
 interface DashboardProfesseurProps {
-    professeur: ProfesseurExtended;
-    total_matiere: number;
-    total_classe: number;
-    total_evaluation: number;
-    dernieres_evaluations: Evaluation[];
+    nomProfesseur: string;
+    tableau: TableauProfesseur;
     [key: string]: unknown;
 }
 
-export default function DashboardProfesseur() {
-    const {
-        total_matiere,
-        total_classe,
-        total_evaluation,
-        dernieres_evaluations,
-    } = usePage<DashboardProfesseurProps>().props;
+// Teintes des carrés d'icône (mêmes couleurs que le tableau de bord de l'inspecteur)
+const ICONE_PRIMAIRE = 'bg-primary/10 text-primary';
+const ICONE_INFO =
+    'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400';
+const ICONE_ACCENT =
+    'bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300';
+const ICONE_SUCCES =
+    'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400';
 
-    useEffect(() => {
-        if (window.location.pathname !== '/professeur/dashboard') {
-            router.get('/professeur/dashboard');
-        }
-    }, []);
+// Liens des alertes « À traiter », vers les pages de l'espace enseignant
+const ACTIONS_PROFESSEUR: ActionsAlertes = {
+    enseignements_sans_evaluation: {
+        icone: BookOpen,
+        libelleAction: 'Créer une évaluation',
+        lienElement: (element, periode) =>
+            evaluationsCreate(
+                parametres({ enseignement: element.id, periode }),
+            ),
+        lienListe: (periode) => evaluationsCreate(parametres({ periode })),
+    },
+    notes_incompletes: {
+        icone: ClipboardPen,
+        libelleAction: 'Saisir les notes',
+        lienElement: (element) => notesCreate(element.id),
+        lienListe: (periode) => evaluations(parametres({ periode })),
+    },
+    appreciations_manquantes: {
+        icone: MessageSquareText,
+        libelleAction: 'Saisir les appréciations',
+        lienElement: () => moyennes(),
+        lienListe: () => moyennes(),
+    },
+};
+
+const formatMoyenne = (moyenne: number) =>
+    new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(
+        moyenne,
+    );
+
+const changerPeriode = (id: number) => {
+    router.get(
+        dashboard().url,
+        { periode: id },
+        {
+            only: ['tableau'],
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        },
+    );
+};
+
+export default function DashboardProfesseur() {
+    const { nomProfesseur, tableau } =
+        usePage<DashboardProfesseurProps>().props;
+    const {
+        periodes,
+        periode,
+        indicateurs,
+        alertes,
+        classes,
+        dernieresEvaluations,
+    } = tableau;
 
     return (
-        <AppLayout>
+        <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Tableau de bord - Enseignant" />
 
-            <div className="space-y-8 p-4 sm:p-6 lg:p-8">
-                {/*Header*/}
-                <section className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-6 p-4 sm:p-6 lg:p-8">
+                {/* En-tête : salutation, période affichée et actions */}
+                <section className="flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                            Tableau de bord
+                            Bonjour, {nomProfesseur}
                         </h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            Vue d'ensemble de vos données annuelle
-                        </p>
+                        {periode ? (
+                            <DescriptionPeriode periode={periode} />
+                        ) : (
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                Vue d’ensemble de vos enseignements de l’année
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3">
+                        <SelecteurPeriode
+                            periodes={periodes}
+                            periodeId={periode?.id ?? null}
+                            onChange={changerPeriode}
+                        />
+                        <Button asChild>
+                            <Link
+                                href={evaluationsCreate(
+                                    parametres({
+                                        periode: periode?.id ?? null,
+                                    }),
+                                )}
+                            >
+                                <Plus aria-hidden="true" />
+                                Nouvelle évaluation
+                            </Link>
+                        </Button>
                     </div>
                 </section>
 
-                {/* Statitiques */}
-                <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <StatCard
-                        label="Matière"
-                        value={total_matiere}
-                        icon={Users}
-                        color="text-blue-600"
-                        bg="bg-blue-50 dark:bg-blue-950/40"
+                {/* Indicateurs */}
+                <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                    <StatCardDashboard
+                        label="Mes cours"
+                        value={`${indicateurs.cours.matieres} matière${indicateurs.cours.matieres > 1 ? 's' : ''}`}
+                        sub={`${indicateurs.cours.classes} classe${indicateurs.cours.classes > 1 ? 's' : ''}`}
+                        icon={BookOpen}
+                        iconClassName={ICONE_ACCENT}
                     />
-
-                    <StatCard
-                        label="Classe"
-                        value={total_classe}
-                        icon={GraduationCap}
-                        color="text-green-600"
-                        bg="bg-green-50 dark:bg-green-950/40"
-                    />
-
-                    <StatCard
-                        label="Evaluations"
-                        value={total_evaluation}
+                    <StatCardDashboard
+                        label="Évaluations"
+                        value={indicateurs.evaluations?.total ?? '—'}
+                        sub={
+                            !indicateurs.evaluations
+                                ? 'Aucune période définie'
+                                : indicateurs.evaluations.sansNote > 0
+                                  ? `${indicateurs.evaluations.sansNote} sans aucune note`
+                                  : 'Toutes ont des notes'
+                        }
                         icon={ClipboardList}
-                        color="text-yellow-600"
-                        bg="bg-yellow-50 dark:bg-yellow-950/40"
+                        iconClassName={ICONE_PRIMAIRE}
                     />
-
-                    {/* <StatCard
-                        label="Evaluation non transmise"
-                        value={total_evaluation_non_transmise}
-                        icon={ClipboardList}
-                        color="text-red-600"
-                        bg="bg-red-50 dark:bg-red-950/40"
-                    /> */}
+                    <StatCardDashboard
+                        label="Saisie des notes"
+                        value={
+                            indicateurs.saisie?.taux == null
+                                ? '—'
+                                : `${indicateurs.saisie.taux} %`
+                        }
+                        sub={
+                            indicateurs.saisie &&
+                            indicateurs.saisie.attendues > 0
+                                ? `${indicateurs.saisie.saisies} / ${indicateurs.saisie.attendues} notes saisies`
+                                : 'Aucune note attendue'
+                        }
+                        icon={PenLine}
+                        iconClassName={ICONE_INFO}
+                    />
+                    <StatCardDashboard
+                        label="Moyenne de mes classes"
+                        value={
+                            indicateurs.resultats?.moyenne == null
+                                ? 'En attente'
+                                : formatMoyenne(indicateurs.resultats.moyenne)
+                        }
+                        sub={
+                            indicateurs.resultats?.tauxReussite == null
+                                ? 'Aucune moyenne calculée'
+                                : `${indicateurs.resultats.tauxReussite} % de moyennes ≥ 10`
+                        }
+                        icon={TrendingUp}
+                        iconClassName={ICONE_SUCCES}
+                    />
                 </section>
 
-                {/* Dernieres evaluations*/}
-                <section>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center justify-between">
-                                <span>Dernières évaluations</span>
-
-                                <Link href="/professeur/evaluations">
-                                    <Button variant={'ghost'}>
-                                        Voir plus <ArrowRight />
-                                    </Button>
-                                </Link>
-                            </CardTitle>
-
-                            <CardDescription>
-                                Vos 5 dernières évaluations
-                            </CardDescription>
-                        </CardHeader>
-
-                        <CardContent>
-                            <Table>
-                                <TableHeader>
-                                    <TableRow className="bg-muted/40">
-                                        <TableHead>Titre</TableHead>
-                                        <TableHead>Type</TableHead>
-                                        <TableHead>Date</TableHead>
-                                        <TableHead>Note maximale</TableHead>
-                                        <TableHead>Coefficient</TableHead>
-                                        <TableHead>Matière</TableHead>
-                                        <TableHead>Période</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-
-                                <TableBody>
-                                    {dernieres_evaluations.length === 0 ? (
-                                        <TableRow>
-                                            <TableCell
-                                                colSpan={7}
-                                                className="h-48 text-center"
-                                            >
-                                                <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                                                    <GraduationCap className="h-10 w-10 opacity-20" />
-                                                    <p className="text-sm">
-                                                        Aucune evaluation
-                                                        trouvée.
-                                                    </p>
-                                                </div>
-                                            </TableCell>
-                                        </TableRow>
-                                    ) : (
-                                        dernieres_evaluations.map(
-                                            (evaluation) => {
-                                                return (
-                                                    <TableRow
-                                                        key={evaluation.id}
-                                                        className="group"
-                                                    >
-                                                        <TableCell className="space-x-1">
-                                                            {evaluation.titre}
-                                                        </TableCell>
-
-                                                        <TableCell>
-                                                            {evaluation.type}
-                                                        </TableCell>
-
-                                                        <TableCell>
-                                                            {evaluation.date}
-                                                        </TableCell>
-
-                                                        <TableCell>
-                                                            {
-                                                                evaluation.note_maximale
-                                                            }
-                                                        </TableCell>
-
-                                                        <TableCell>
-                                                            {
-                                                                evaluation.coefficient
-                                                            }
-                                                        </TableCell>
-
-                                                        <TableCell>
-                                                            {
-                                                                evaluation
-                                                                    .enseignement
-                                                                    .cours.nom
-                                                            }
-                                                        </TableCell>
-
-                                                        <TableCell>
-                                                            {
-                                                                evaluation
-                                                                    .periode_academique
-                                                                    .libelle
-                                                            }
-                                                        </TableCell>
-                                                    </TableRow>
-                                                );
-                                            },
-                                        )
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </CardContent>
+                {!periode ? (
+                    // Aucune période : rien à mesurer sur un semestre
+                    <Card className="items-center gap-3 p-10 text-center shadow-sm">
+                        <CalendarRange
+                            className="size-10 text-muted-foreground opacity-40"
+                            aria-hidden="true"
+                        />
+                        <p className="text-sm text-muted-foreground">
+                            Aucune période n’est encore définie pour cette
+                            année. Le suivi de vos évaluations s’affichera dès
+                            qu’un semestre sera créé par l’administration.
+                        </p>
                     </Card>
-                </section>
+                ) : (
+                    <>
+                        <AlertesPedagogiquesCard
+                            alertes={alertes}
+                            periodeId={periode.id}
+                            actions={ACTIONS_PROFESSEUR}
+                        />
+
+                        <MesClassesCard classes={classes} />
+
+                        <DernieresEvaluationsCard
+                            dernieresEvaluations={dernieresEvaluations}
+                            lienListe={evaluations(
+                                parametres({ periode: periode.id }),
+                            )}
+                            lienNotes={(id) => notesCreate(id)}
+                            libelleAction="Saisir les notes"
+                        />
+                    </>
+                )}
             </div>
         </AppLayout>
     );

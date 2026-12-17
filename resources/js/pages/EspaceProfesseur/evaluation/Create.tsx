@@ -17,11 +17,12 @@ interface CreateEvaluationProps {
     enseignements: Enseignement[];
     periodes: Periode[];
     type_evaluations: string[];
+    valeursInitiales?: { enseignement: number | null; periode: number | null };
     [key: string]: unknown;
 }
 
 export default function Create() {
-    const { enseignements, periodes, type_evaluations } =
+    const { enseignements, periodes, type_evaluations, valeursInitiales } =
         usePage<CreateEvaluationProps>().props;
 
     return (
@@ -52,6 +53,7 @@ export default function Create() {
                     enseignements={enseignements}
                     periodes={periodes}
                     type_evaluations={type_evaluations}
+                    valeursInitiales={valeursInitiales}
                     retourUrl={evaluations().url}
                     formulaire={ProfesseurEvaluationController.store.form()}
                 />
