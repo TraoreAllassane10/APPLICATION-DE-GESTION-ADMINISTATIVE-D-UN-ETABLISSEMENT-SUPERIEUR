@@ -39,15 +39,24 @@ class EvaluationController extends Controller
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
         $enseignements = $this->enseignementService->getEnseignements();
         $periodes = $this->periodeAcademiqueService->all();
 
+        // ?enseignement=&periode= : présélection (liens du tableau de bord),
+        // ignorée si l'élément n'appartient pas aux listes proposées
+        $enseignementDemande = $request->integer('enseignement');
+        $periodeDemandee = $request->integer('periode');
+
         return Inertia::render('evaluation/Create', [
             "enseignements" => $enseignements,
             "periodes" => $periodes,
-            "type_evaluations" => TypeEvaluationEnum::cases()
+            "type_evaluations" => TypeEvaluationEnum::cases(),
+            "valeursInitiales" => [
+                "enseignement" => $enseignements->contains('id', $enseignementDemande) ? $enseignementDemande : null,
+                "periode" => collect($periodes)->contains('id', $periodeDemandee) ? $periodeDemandee : null,
+            ],
         ]);
     }
     
@@ -58,16 +67,14 @@ class EvaluationController extends Controller
 
             $this->evaluationService->createEvaluation($data);
 
-            return response()->json([
-                "success" => true,
-                "message" => "Evaluation crée avec succès"
-            ]);
+            // Formulaire <Form> d'Inertia : le toast de succès est affiché par le front (onSuccess)
+            return to_route('evaluations');
         } catch (Exception $e) {
             Log::error("La création d'evaluation a echoué !", ["erreur" => $e->getMessage()]);
 
-            return response()->json([
-                "success" => false,
-                "message" => "La création d'evaluation a echouée !"
+            // Erreur globale (pas liée à un champ) : affichée en toast par le front
+            throw ValidationException::withMessages([
+                'formulaire' => "La création d'evaluation a echouée !",
             ]);
         }
     }
@@ -89,19 +96,19 @@ class EvaluationController extends Controller
 
             $this->evaluationService->updateEvaluation($evaluation, $data);
 
-            return response()->json([
-                "success" => true,
-                "message" => "Evaluation modifiée avec succès"
-            ]);
+            // Formulaire <Form> d'Inertia : le toast de succès est affiché par le front (onSuccess)
+            return to_route('evaluations');
         } catch (ValidationException $e) {
-            // Erreur métier (ex. barème) : renvoyée en 422 pour être affichée à l'utilisateur
-            throw $e;
+            // Erreur métier (ex. barème incompatible avec les notes saisies) : affichée en toast,
+            // comme avant la migration, sous la clé globale « formulaire »
+            throw ValidationException::withMessages([
+                'formulaire' => collect($e->errors())->flatten()->first(),
+            ]);
         } catch (Exception $e) {
             Log::error("La Modification d'evaluation a echouée !", ["erreur" => $e->getMessage()]);
 
-            return response()->json([
-                "success" => false,
-                "message" => "La Modification d'evaluation a echouée !"
+            throw ValidationException::withMessages([
+                'formulaire' => "La Modification d'evaluation a echouée !",
             ]);
         }
     }

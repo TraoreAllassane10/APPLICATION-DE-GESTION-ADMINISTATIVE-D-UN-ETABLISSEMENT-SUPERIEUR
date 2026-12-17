@@ -13,7 +13,7 @@ import AppLayout from '@/layouts/app-layout';
 import { BreadcrumbItem, DataNiveau, Periode } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
 import { BookOpen, Loader2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -26,6 +26,8 @@ interface BulletinPageProps {
     periodes: Periode[];
     annees?: AnneeUniversitaire[];
     anneeActive?: AnneeUniversitaire;
+    /** Classe et période demandées dans l'URL (?classe=&periode=), ex. depuis le tableau de bord */
+    filtres?: { classe: number | null; periode: number | null };
     [key: string]: unknown;
 }
 
@@ -35,6 +37,7 @@ export default function Index() {
         periodes = [],
         annees = [],
         anneeActive,
+        filtres,
     } = usePage<BulletinPageProps>().props;
 
     // Filtres de session académique
@@ -42,8 +45,12 @@ export default function Index() {
         anneeActive?.id?.toString() ??
             (annees.length > 0 ? annees[0].id.toString() : ''),
     );
-    const [selectedClasse, setSelectedClasse] = useState<string>('');
-    const [selectedPeriode, setSelectedPeriode] = useState<string>('');
+    const [selectedClasse, setSelectedClasse] = useState<string>(
+        filtres?.classe?.toString() ?? '',
+    );
+    const [selectedPeriode, setSelectedPeriode] = useState<string>(
+        filtres?.periode?.toString() ?? '',
+    );
 
     // Filtres de recherche & d'état
     const [searchTerm, setSearchTerm] = useState<string>('');
@@ -71,6 +78,15 @@ export default function Index() {
         generating,
         actionLoadingId,
     } = useBulletin();
+
+    // Classe et période reçues dans l'URL : chargement direct à l'ouverture de la page
+    useEffect(() => {
+        if (filtres?.classe && filtres?.periode) {
+            getBulletins(filtres.classe, filtres.periode);
+        }
+        // Une seule fois, à l'ouverture : les changements suivants passent par « Charger »
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     // Nom de la classe et libellé de la période sélectionnés
     const classeObj = niveaux.find((n) => n.id.toString() === selectedClasse);

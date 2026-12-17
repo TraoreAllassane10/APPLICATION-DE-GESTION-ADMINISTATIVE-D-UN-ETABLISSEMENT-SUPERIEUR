@@ -1,17 +1,15 @@
 import { Button } from '@/components/ui/button';
 import { Enseignement } from '@/features/enseignement/types/enseignement.types';
-import useEvaluation from '@/features/evaluations/hooks/useEvaluation';
-import useEvaluationProfesseur from '@/features/evaluations/hooks/useEvaluationProfesseur';
 import {
-    createEvaluationData,
-    createEvaluationSchema,
-} from '@/features/evaluations/validations/createEvaluationSchema';
+    ChampEvaluation,
+    EvaluationFormValeurs,
+} from '@/features/evaluations/types/evaluation.types';
 import { Periode } from '@/types';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from '@inertiajs/react';
-import daysjs from 'dayjs';
+import type { RouteFormDefinition } from '@/wayfinder';
+import { Form, Link } from '@inertiajs/react';
 import { CheckCircle2, Loader2 } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { useState } from 'react';
+import toast from 'react-hot-toast';
 import EvaluationEnseignementSection from './evaluation-enseignement-section';
 import EvaluationInformationsSection from './evaluation-informations-section';
 import EvaluationPeriodeSection from './evaluation-periode-section';
@@ -23,6 +21,13 @@ interface EvaluationFormProps {
     type_evaluations: string[];
     /** URL de la liste des évaluations (admin ou espace professeur) */
     retourUrl: string;
+    /** Route d'enregistrement : EvaluationController ou ProfesseurEvaluationController (.store.form()) */
+    formulaire: RouteFormDefinition<'post'>;
+    /** Présélection (lien « Créer une évaluation » du tableau de bord) */
+    valeursInitiales?: {
+        enseignement: number | null;
+        periode: number | null;
+    };
 }
 
 const EvaluationForm = ({
@@ -30,109 +35,103 @@ const EvaluationForm = ({
     periodes,
     type_evaluations,
     retourUrl,
+    formulaire,
+    valeursInitiales,
 }: EvaluationFormProps) => {
-    const {
-        control,
-        handleSubmit,
-        watch,
-        formState: { errors, isSubmitting },
-    } = useForm<createEvaluationData>({
-        resolver: zodResolver(createEvaluationSchema),
-        defaultValues: {
-            enseignement_id: '',
-            periode: '',
-            type: '',
-            titre: '',
-            date: '',
-            coefficient: 1,
-            note_maximale: 20,
-        },
+    // Valeurs suivies pour le récapitulatif ; elles sont envoyées par les champs nommés du <Form>
+    const [valeurs, setValeurs] = useState<EvaluationFormValeurs>({
+        enseignement_id: valeursInitiales?.enseignement?.toString() ?? '',
+        periode_academique_id: valeursInitiales?.periode?.toString() ?? '',
+        type: '',
+        titre: '',
+        date: '',
+        coefficient: '1',
+        note_maximale: '20',
     });
 
-    // Recuperer les valeurs des champs pour affichages du recap
-    const values = watch();
     const selectedEnseignement = enseignements.find(
-        (enseignement) => enseignement.id === Number(values.enseignement_id),
+        (enseignement) => enseignement.id === Number(valeurs.enseignement_id),
     );
 
-    const { createEvaluation, loading } = useEvaluation();
-    const {
-        createEvaluation: professeurCreateEvaluation,
-        loading: ProfesseurLoading,
-    } = useEvaluationProfesseur();
-    const pathname = window.location.pathname;
-    const enCours = loading || ProfesseurLoading;
-
-    const onSubmit = async (data: createEvaluationData) => {
-        const formattedDate = daysjs(new Date(data.date)).format('YYYY-MM-DD');
-
-        if (pathname.startsWith('/professeur')) {
-            await professeurCreateEvaluation({
-                enseignement_id: Number(data.enseignement_id),
-                periode_academique_id: Number(data.periode),
-                coefficient: data.coefficient,
-                titre: data.titre,
-                note_maximale: data.note_maximale,
-                type: data.type,
-                date: formattedDate,
-            });
-
-            return;
-        }
-
-        await createEvaluation({
-            enseignement_id: Number(data.enseignement_id),
-            periode_academique_id: Number(data.periode),
-            coefficient: data.coefficient,
-            titre: data.titre,
-            note_maximale: data.note_maximale,
-            type: data.type,
-            date: formattedDate,
-        });
-    };
-
     return (
-        <form
-            onSubmit={handleSubmit(onSubmit)}
+        <Form
+            {...formulaire}
             className="flex flex-col gap-6"
             noValidate
+            onSuccess={() => toast.success('Evaluation crée avec succès')}
+            onError={(errors) => {
+                // Erreur globale du serveur (pas liée à un champ)
+                if (errors.formulaire) {
+                    toast.error(errors.formulaire);
+                }
+            }}
         >
-            <EvaluationEnseignementSection
-                control={control}
-                enseignements={enseignements}
-            />
+            {({ errors, processing, clearErrors }) => {
+                // L'erreur d'un champ disparaît dès qu'on le modifie
+                const changer = (champ: ChampEvaluation, valeur: string) => {
+                    setValeurs((actuelles) => ({
+                        ...actuelles,
+                        [champ]: valeur,
+                    }));
+                    clearErrors(champ);
+                };
 
-            <EvaluationPeriodeSection control={control} periodes={periodes} />
+                return (
+                    <>
+                        <EvaluationEnseignementSection
+                            valeurs={valeurs}
+                            errors={errors}
+                            onChange={changer}
+                            enseignements={enseignements}
+                        />
 
-            <EvaluationInformationsSection
-                control={control}
-                type_evaluations={type_evaluations}
-            />
+                        <EvaluationPeriodeSection
+                            valeurs={valeurs}
+                            errors={errors}
+                            onChange={changer}
+                            periodes={periodes}
+                        />
 
-            {values.titre && values.enseignement_id && (
-                <EvaluationRecapitulatifSection
-                    values={values}
-                    selectedEnseignement={selectedEnseignement}
-                />
-            )}
+                        <EvaluationInformationsSection
+                            valeurs={valeurs}
+                            errors={errors}
+                            onChange={changer}
+                            type_evaluations={type_evaluations}
+                        />
 
-            <div className="flex items-center justify-end gap-3">
-                <Button type="button" variant="outline" asChild>
-                    <Link href={retourUrl}>Annuler</Link>
-                </Button>
+                        {valeurs.titre && valeurs.enseignement_id && (
+                            <EvaluationRecapitulatifSection
+                                valeurs={valeurs}
+                                selectedEnseignement={selectedEnseignement}
+                            />
+                        )}
 
-                <Button type="submit" disabled={enCours}>
-                    {enCours ? (
-                        <Loader2 className="size-4 animate-spin" aria-hidden />
-                    ) : (
-                        <CheckCircle2 className="size-4" aria-hidden />
-                    )}
-                    {enCours
-                        ? "Création de l'évaluation…"
-                        : "Créer l'évaluation"}
-                </Button>
-            </div>
-        </form>
+                        <div className="flex items-center justify-end gap-3">
+                            <Button type="button" variant="outline" asChild>
+                                <Link href={retourUrl}>Annuler</Link>
+                            </Button>
+
+                            <Button type="submit" disabled={processing}>
+                                {processing ? (
+                                    <Loader2
+                                        className="size-4 animate-spin"
+                                        aria-hidden
+                                    />
+                                ) : (
+                                    <CheckCircle2
+                                        className="size-4"
+                                        aria-hidden
+                                    />
+                                )}
+                                {processing
+                                    ? "Création de l'évaluation…"
+                                    : "Créer l'évaluation"}
+                            </Button>
+                        </div>
+                    </>
+                );
+            }}
+        </Form>
     );
 };
 

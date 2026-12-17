@@ -8,17 +8,17 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Enseignement } from '@/features/enseignement/types/enseignement.types';
-import { createEvaluationData } from '@/features/evaluations/validations/createEvaluationSchema';
+import { SectionEvaluationProps } from '@/features/evaluations/types/evaluation.types';
 import { BookOpen } from 'lucide-react';
-import { Control, Controller } from 'react-hook-form';
 
-interface EvaluationEnseignementSectionProps {
-    control: Control<createEvaluationData>;
+interface EvaluationEnseignementSectionProps extends SectionEvaluationProps {
     enseignements: Enseignement[];
 }
 
 const EvaluationEnseignementSection = ({
-    control,
+    valeurs,
+    errors,
+    onChange,
     enseignements,
 }: EvaluationEnseignementSectionProps) => {
     return (
@@ -44,57 +44,54 @@ const EvaluationEnseignementSection = ({
                 </div>
             </div>
 
-            <Controller
-                name="enseignement_id"
-                control={control}
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={field.name}>
-                            Enseignement
-                        </FieldLabel>
+            <Field data-invalid={!!errors.enseignement_id}>
+                <FieldLabel htmlFor="enseignement_id">Enseignement</FieldLabel>
 
-                        <Select
-                            value={field.value}
-                            onValueChange={field.onChange}
-                        >
-                            <SelectTrigger
-                                id={field.name}
-                                className="h-11 w-full"
-                                aria-invalid={fieldState.invalid}
-                            >
-                                <SelectValue placeholder="Sélectionner un enseignement" />
-                            </SelectTrigger>
+                <Select
+                    name="enseignement_id"
+                    value={valeurs.enseignement_id}
+                    onValueChange={(valeur) =>
+                        onChange('enseignement_id', valeur)
+                    }
+                >
+                    <SelectTrigger
+                        id="enseignement_id"
+                        className="h-11 w-full"
+                        aria-invalid={!!errors.enseignement_id}
+                    >
+                        <SelectValue placeholder="Sélectionner un enseignement" />
+                    </SelectTrigger>
 
-                            <SelectContent>
-                                {enseignements.length === 0 ? (
-                                    <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                                        Aucun enseignement disponible
-                                    </div>
-                                ) : (
-                                    enseignements.map((item) => (
-                                        <SelectItem
-                                            key={item.id}
-                                            value={item.id.toString()}
-                                        >
-                                            {item.cours?.nom} —{' '}
-                                            {item.niveaux
-                                                ?.map((niveau) => niveau.nom)
-                                                .join(', ')}
-                                            {item.professeur?.nom_prenom
-                                                ? ` (${item.professeur.nom_prenom})`
-                                                : ''}
-                                        </SelectItem>
-                                    ))
-                                )}
-                            </SelectContent>
-                        </Select>
-
-                        {fieldState.invalid && (
-                            <FieldError errors={[fieldState.error]} />
+                    <SelectContent>
+                        {enseignements.length === 0 ? (
+                            <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                                Aucun enseignement disponible
+                            </div>
+                        ) : (
+                            enseignements.map((item) => (
+                                <SelectItem
+                                    key={item.id}
+                                    value={item.id.toString()}
+                                >
+                                    {item.cours?.nom} —{' '}
+                                    {item.niveaux
+                                        ?.map((niveau) => niveau.nom)
+                                        .join(', ')}
+                                    {item.professeur?.nom_prenom
+                                        ? ` (${item.professeur.nom_prenom})`
+                                        : ''}
+                                </SelectItem>
+                            ))
                         )}
-                    </Field>
+                    </SelectContent>
+                </Select>
+
+                {errors.enseignement_id && (
+                    <FieldError
+                        errors={[{ message: errors.enseignement_id }]}
+                    />
                 )}
-            />
+            </Field>
         </Card>
     );
 };

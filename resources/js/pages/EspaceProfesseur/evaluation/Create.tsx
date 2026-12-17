@@ -1,3 +1,4 @@
+import ProfesseurEvaluationController from '@/actions/App/Modules/Evaluation/Controllers/ProfesseurEvaluationController';
 import { Enseignement } from '@/features/enseignement/types/enseignement.types';
 import EvaluationForm from '@/features/evaluations/components/forms/add/evaluation-form';
 import AppLayout from '@/layouts/app-layout';
@@ -52,6 +53,7 @@ export default function Create() {
                     periodes={periodes}
                     type_evaluations={type_evaluations}
                     retourUrl={evaluations().url}
+                    formulaire={ProfesseurEvaluationController.store.form()}
                 />
             </div>
         </AppLayout>
