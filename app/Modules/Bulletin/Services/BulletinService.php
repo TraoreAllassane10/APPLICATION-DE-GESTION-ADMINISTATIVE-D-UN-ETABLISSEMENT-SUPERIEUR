@@ -276,6 +276,8 @@ class BulletinService
      * Règle de compétition pour ex æquo :
      * Si deux étudiants ont la même moyenne, ils ont le même rang (ex: 1er, 1er ex æquo, puis 3e).
      * Les étudiants sans moyenne générale restent avec un rang null (non classés).
+     * Les bulletins publiés sont aussi reclassés (rang dynamique, décision du propriétaire) ;
+     * seuls les bulletins dont le rang ou l'effectif change sont réécrits, avec invalidation du PDF.
      */
     public function calculerRangsEtEffectif(int $classeId, int $periodeId): void
     {
@@ -309,20 +311,31 @@ class BulletinService
                 $rangActuel = $index + 1;
             }
 
-            $bulletin->update([
-                'rang' => $rangActuel,
-                'effectif_classe' => $effectif,
-            ]);
+            $this->mettreAJourRang($bulletin, $rangActuel, $effectif);
 
             $precedenteMoyenne = $bulletin->moyenne_generale;
         }
 
         // Pour les bulletins sans moyenne
         foreach ($bulletinsSansMoyenne as $bulletin) {
-            $bulletin->update([
-                'rang' => null,
-                'effectif_classe' => $effectif,
-            ]);
+            $this->mettreAJourRang($bulletin, null, $effectif);
+        }
+    }
+
+    /**
+     * Enregistre le rang et l'effectif d'un bulletin.
+     * Le rang est dynamique, même pour un bulletin publié (décision du propriétaire) :
+     * s'il change, le PDF en cache est marqué à régénérer.
+     * isDirty compare avec la valeur lue en base. Il traite "2" et 2 comme égaux, donc pas de faux positif avec MySQL.
+     */
+    private function mettreAJourRang(Bulletin $bulletin, ?int $rang, int $effectif): void
+    {
+        $bulletin->rang = $rang;
+        $bulletin->effectif_classe = $effectif;
+
+        if ($bulletin->isDirty(['rang', 'effectif_classe'])) {
+            $bulletin->is_changed = true;
+            $bulletin->save();
         }
     }
 
@@ -332,7 +345,6 @@ class BulletinService
      */
     public function getBulletinsData(int $classeId, int $periodeId): array
     {
-        $classe = Niveau::findOrFail($classeId);
         $periode = PeriodeAcademique::findOrFail($periodeId);
 
         $inscriptions = Inscription::whereHas('niveaux', function ($q) use ($classeId) {
