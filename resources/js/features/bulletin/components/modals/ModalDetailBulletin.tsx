@@ -74,7 +74,7 @@ export default function ModalDetailBulletin({
 
     return (
         <Dialog open={isModalOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-h-[92vh] max-w-4xl flex-col gap-0 overflow-hidden p-0">
+            <DialogContent className="flex max-h-[92vh] flex-col sm:max-w-6xl gap-0 overflow-hidden p-0">
                 {/* Header Modal */}
                 <DialogHeader className="border-b bg-card p-6 pb-4">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

@@ -13,7 +13,7 @@ import AppLayout from '@/layouts/app-layout';
 import { BreadcrumbItem, DataNiveau, Periode } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
 import { BookOpen, Loader2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -74,7 +74,9 @@ export default function Index() {
 
     // Nom de la classe et libellé de la période sélectionnés
     const classeObj = niveaux.find((n) => n.id.toString() === selectedClasse);
-    const periodeObj = periodes.find((p) => p.id.toString() === selectedPeriode);
+    const periodeObj = periodes.find(
+        (p) => p.id.toString() === selectedPeriode,
+    );
     const anneeObj = annees.find((a) => a.id.toString() === selectedAnnee);
 
     // Chargement automatique lors du changement de sélection classe/période
@@ -267,10 +269,11 @@ export default function Index() {
 
                 {/* Tableau principal des bulletins & états de chargement */}
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-24 text-center bg-card/40">
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-card/40 py-24 text-center">
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                         <p className="mt-3 text-sm font-medium text-muted-foreground">
-                            Chargement des résultats et bilans de la promotion...
+                            Chargement des résultats et bilans de la
+                            promotion...
                         </p>
                     </div>
                 ) : bulletins.length === 0 ? (
@@ -291,7 +294,8 @@ export default function Index() {
                 ) : filteredBulletins.length === 0 ? (
                     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-card/30 py-16 text-center">
                         <p className="text-sm font-medium text-foreground">
-                            Aucun étudiant ne correspond aux critères de recherche.
+                            Aucun étudiant ne correspond aux critères de
+                            recherche.
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">
                             Essayez de modifier votre mot-clé ou vos filtres de

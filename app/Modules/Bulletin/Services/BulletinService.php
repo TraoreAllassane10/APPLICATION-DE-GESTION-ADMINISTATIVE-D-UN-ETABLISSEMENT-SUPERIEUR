@@ -149,7 +149,7 @@ class BulletinService
     }
 
     /**
-     * Génère ou actualise le bulletin officiel d'une inscription pour une période donnée.
+     * Génère ou actualise le bulletin officiel d'une inscription (d'un etudiant) pour une période donnée.
      */
     public function genererBulletinPourInscription(int $inscriptionId, int $periodeId): Bulletin
     {
@@ -208,9 +208,9 @@ class BulletinService
             $inscriptions = Inscription::whereHas('niveaux', function ($q) use ($classeId) {
                 $q->where('niveaux.id', $classeId);
             })
-            ->where('annee_universitaire_id', $periode->annee_universitaire_id)
-            ->with('etudiant')
-            ->get();
+                ->where('annee_universitaire_id', $periode->annee_universitaire_id)
+                ->with('etudiant')
+                ->get();
 
             if ($inscriptions->isEmpty()) {
                 throw new Exception("Aucune inscription trouvée pour cette classe pour l'année académique sélectionnée.");
@@ -284,8 +284,8 @@ class BulletinService
         $inscriptions = Inscription::whereHas('niveaux', function ($q) use ($classeId) {
             $q->where('niveaux.id', $classeId);
         })
-        ->where('annee_universitaire_id', $periode->annee_universitaire_id)
-        ->pluck('id');
+            ->where('annee_universitaire_id', $periode->annee_universitaire_id)
+            ->pluck('id');
 
         $effectif = $inscriptions->count();
 
@@ -338,9 +338,9 @@ class BulletinService
         $inscriptions = Inscription::whereHas('niveaux', function ($q) use ($classeId) {
             $q->where('niveaux.id', $classeId);
         })
-        ->where('annee_universitaire_id', $periode->annee_universitaire_id)
-        ->with(['etudiant', 'niveaux'])
-        ->get();
+            ->where('annee_universitaire_id', $periode->annee_universitaire_id)
+            ->with(['etudiant', 'niveaux'])
+            ->get();
 
         if ($inscriptions->isEmpty()) {
             return [
@@ -357,12 +357,15 @@ class BulletinService
         $enseignements = $this->getEnseignementsClasse($classeId, $periode->annee_universitaire_id);
         $inscriptionIds = $inscriptions->pluck('id')->toArray();
 
-        // Récupération en bloc des moyennes et bulletins
+        // Récupération en bloc des moyennes des inscrits pour cette periode academique
+        // et les regrouper en par inscription_id
         $moyennesParInscription = Moyenne::whereIn('inscription_id', $inscriptionIds)
             ->where('periode_academique_id', $periodeId)
             ->get()
             ->groupBy('inscription_id');
 
+        // Récupération en bloc des bulletins des inscrits pour cette periode academique
+        // et les regrouper en par inscription_id
         $bulletinsParInscription = Bulletin::whereIn('inscription_id', $inscriptionIds)
             ->where('periode_academique_id', $periodeId)
             ->get()
