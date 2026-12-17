@@ -198,7 +198,7 @@ test('Modifier le coefficient d\'une évaluation recalcule les notes et les moye
         'date' => '2025-12-15',
         'coefficient' => 3,
         'note_maximale' => 20,
-    ])->assertOk()->assertJson(['success' => true]);
+    ])->assertRedirect(route('evaluations')); // formulaire <Form> d'Inertia : redirection vers la liste
 
     expect((float) Note::where('evaluation_id', $examen->id)->first()->valeur)->toBe(48.0)
         ->and((float) moyenneDe($this->inscritA)->valeur)->toBe(14.5);
@@ -215,7 +215,7 @@ test('Passer le barème à /10 est refusé si une note saisie dépasse 10', func
         'date' => '2025-10-15',
         'coefficient' => 2,
         'note_maximale' => 10,
-    ])->assertStatus(422)->assertJsonValidationErrors(['note_maximale']);
+    ])->assertStatus(422)->assertJsonValidationErrors(['formulaire']); // erreur métier affichée en toast
 
     expect($evaluation->fresh()->note_maximale)->toBe(20);
 });

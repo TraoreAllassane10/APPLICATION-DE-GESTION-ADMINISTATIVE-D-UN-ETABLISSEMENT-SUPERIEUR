@@ -3,6 +3,7 @@
 use App\Enums\RoleUser;
 use App\Models\AnneeUniversitaire;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -37,6 +38,61 @@ test('Les rôles administratifs accèdent au dashboard', function (RoleUser $rol
     'comptable' => [RoleUser::COMPTABLE],
     'inspecteur' => [RoleUser::INSPECTEUR_PEDAGOGIQUE],
 ]);
+
+test('L\'inspecteur pédagogique ne reçoit aucune donnée financière ni d\'inscription', function () {
+    $this->actingAs(utilisateurDashboardAvecRole(RoleUser::INSPECTEUR_PEDAGOGIQUE));
+    AnneeUniversitaire::factory()->create();
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard')
+            ->has('stats_globales')
+            ->has('repartitionNiveaux')
+            ->has('pedagogie')
+            ->missing('stats_financiere')
+            ->missing('derniers_paiements')
+            ->missing('dernieres_inscriptions'));
+});
+
+test('Le comptable reçoit les finances mais pas le bloc pédagogique', function () {
+    $this->actingAs(utilisateurDashboardAvecRole(RoleUser::COMPTABLE));
+    AnneeUniversitaire::factory()->create();
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('stats_financiere')
+            ->has('derniers_paiements')
+            ->has('dernieres_inscriptions')
+            ->missing('pedagogie'));
+});
+
+test('La secrétaire de scolarité reçoit les inscriptions mais pas les finances', function () {
+    $this->actingAs(utilisateurDashboardAvecRole(RoleUser::SCOLARITE));
+    AnneeUniversitaire::factory()->create();
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('dernieres_inscriptions')
+            ->missing('stats_financiere')
+            ->missing('derniers_paiements')
+            ->missing('pedagogie'));
+});
+
+test('L\'administrateur reçoit les finances et le bloc pédagogique', function () {
+    $this->actingAs(utilisateurDashboardAvecRole(RoleUser::ADMINISTRATEUR));
+    AnneeUniversitaire::factory()->create();
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('stats_financiere')
+            ->has('derniers_paiements')
+            ->has('dernieres_inscriptions')
+            ->has('pedagogie'));
+});
 
 test('Le professeur n\'accède pas au dashboard administratif', function () {
     $this->actingAs(utilisateurDashboardAvecRole(RoleUser::PROFESSEUR));

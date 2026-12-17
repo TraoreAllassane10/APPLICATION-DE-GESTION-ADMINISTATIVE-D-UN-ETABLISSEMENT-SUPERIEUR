@@ -25,7 +25,7 @@ class CreateEvaluationRequest extends FormRequest
             'enseignement_id' => ['required', 'integer', 'exists:enseignements,id'],
             'periode_academique_id' => ['required', 'integer', 'exists:periode_academiques,id'],
             'type' => ['required', 'string', 'max:255'],
-            'titre' => ['required', 'string', 'max:255'],
+            'titre' => ['required', 'string', 'min:3', 'max:255'],
             'date' => ['required', ],
             'note_maximale' => ['required', 'integer', 'in:10,20'],
             'coefficient' => ['required', 'integer', 'min:1'],
@@ -38,26 +38,28 @@ class CreateEvaluationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'enseignement_id.required' => "L'enseignement est obligatoire.",
+            // Messages affichés sous les champs : identiques à ceux de l'ancien schéma zod du formulaire
+            'enseignement_id.required' => 'Veuillez selectionner un enseignement.',
             'enseignement_id.integer' => "L'enseignement doit être un entier.",
             'enseignement_id.exists' => "L'enseignement sélectionné n'existe pas.",
-            'periode_academique_id.required' => 'La période académique est obligatoire.',
+            'periode_academique_id.required' => 'Veuillez selectionner la période académique',
             'periode_academique_id.integer' => 'La période académique doit être un entier.',
             'periode_academique_id.exists' => "La période académique sélectionnée n'existe pas.",
-            'type.required' => "Le type d'évaluation est obligatoire.",
+            'type.required' => "Veuillez selectionner le type d'évaluation",
             'type.string' => "Le type d'évaluation doit être une chaîne de caractères.",
             'type.max' => "Le type d'évaluation ne doit pas dépasser 255 caractères.",
-            'titre.required' => "Le titre de l'évaluation est obligatoire.",
+            'titre.required' => 'Titre trop court',
+            'titre.min' => 'Titre trop court',
             'titre.string' => "Le titre de l'évaluation doit être une chaîne de caractères.",
             'titre.max' => "Le titre de l'évaluation ne doit pas dépasser 255 caractères.",
-            'date.required' => "La date de l'évaluation est obligatoire.",
+            'date.required' => "Veuillez selectionner la date d'evaluation",
             'date.date' => "La date de l'évaluation doit être une date valide.",
-            'note_maximale.required' => 'La note maximale est obligatoire.',
-            'note_maximale.integer' => 'La note maximale doit être un entier.',
-            'note_maximale.in' => 'La note maximale doit être 10 ou 20.',
-            'coefficient.required' => 'Le coefficient est obligatoire.',
+            'note_maximale.required' => 'La note maximale doit être 10 ou 20',
+            'note_maximale.integer' => 'La note maximale doit être 10 ou 20',
+            'note_maximale.in' => 'La note maximale doit être 10 ou 20',
+            'coefficient.required' => 'Veuillez saisir le coefficient',
             'coefficient.integer' => 'Le coefficient doit être un entier.',
-            'coefficient.min' => 'Le coefficient doit être au moins égal à 1.',
+            'coefficient.min' => 'Veuillez saisir le coefficient',
         ];
     }
 }

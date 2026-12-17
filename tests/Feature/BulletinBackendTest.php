@@ -445,3 +445,82 @@ test('Le ZIP des bulletins d\'une classe ne contient que les inscrits de l\'ann�
 
     Storage::disk('public')->delete($chemin);
 });
+
+test('Un changement de rang invalide le PDF en cache, même pour un bulletin publié', function () {
+    $service = app(BulletinService::class);
+
+    $annee = AnneeUniversitaire::factory()->create();
+    $filiere = Filiere::factory()->create();
+    $niveau = Niveau::factory()->create(['filiere_id' => $filiere->id]);
+    $periode = PeriodeAcademique::create([
+        'libelle' => 'Semestre 1',
+        'date_debut' => '2025-09-01',
+        'date_fin' => '2026-01-31',
+        'annee_universitaire_id' => $annee->id,
+    ]);
+
+    // Bulletin publié, 1er sur 1, PDF déjà en cache
+    $inscritPublie = creerInscription(Etudiant::factory()->create(), $annee);
+    $inscritPublie->niveaux()->attach($niveau->id);
+    $publie = Bulletin::create([
+        'inscription_id' => $inscritPublie->id,
+        'periode_academique_id' => $periode->id,
+        'moyenne_generale' => 15.0,
+        'statut' => 'PUBLIE',
+        'rang' => 1,
+        'effectif_classe' => 1,
+        'is_changed' => false,
+    ]);
+
+    // Un camarade en brouillon le dépasse
+    $inscritBrouillon = creerInscription(Etudiant::factory()->create(), $annee);
+    $inscritBrouillon->niveaux()->attach($niveau->id);
+    Bulletin::create([
+        'inscription_id' => $inscritBrouillon->id,
+        'periode_academique_id' => $periode->id,
+        'moyenne_generale' => 17.0,
+        'statut' => 'BROUILLON',
+    ]);
+
+    $service->calculerRangsEtEffectif($niveau->id, $periode->id);
+
+    $publie->refresh();
+    expect($publie->rang)->toBe(2);
+    expect($publie->effectif_classe)->toBe(2);
+    expect((bool) $publie->is_changed)->toBeTrue();
+});
+
+test('Un recalcul des rangs sans changement n\'invalide pas le PDF en cache', function () {
+    $service = app(BulletinService::class);
+
+    $annee = AnneeUniversitaire::factory()->create();
+    $filiere = Filiere::factory()->create();
+    $niveau = Niveau::factory()->create(['filiere_id' => $filiere->id]);
+    $periode = PeriodeAcademique::create([
+        'libelle' => 'Semestre 1',
+        'date_debut' => '2025-09-01',
+        'date_fin' => '2026-01-31',
+        'annee_universitaire_id' => $annee->id,
+    ]);
+
+    $bulletins = [];
+    foreach ([[16.0, 1], [12.0, 2]] as [$moyenne, $rang]) {
+        $inscrit = creerInscription(Etudiant::factory()->create(), $annee);
+        $inscrit->niveaux()->attach($niveau->id);
+        $bulletins[] = Bulletin::create([
+            'inscription_id' => $inscrit->id,
+            'periode_academique_id' => $periode->id,
+            'moyenne_generale' => $moyenne,
+            'statut' => 'VALIDE',
+            'rang' => $rang,
+            'effectif_classe' => 2,
+            'is_changed' => false,
+        ]);
+    }
+
+    $service->calculerRangsEtEffectif($niveau->id, $periode->id);
+
+    foreach ($bulletins as $bulletin) {
+        expect((bool) $bulletin->refresh()->is_changed)->toBeFalse();
+    }
+});

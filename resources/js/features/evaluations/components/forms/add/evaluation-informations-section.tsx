@@ -8,17 +8,21 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { createEvaluationData } from '@/features/evaluations/validations/createEvaluationSchema';
+import { SectionEvaluationProps } from '@/features/evaluations/types/evaluation.types';
 import { GraduationCap } from 'lucide-react';
-import { Control, Controller } from 'react-hook-form';
 
-interface EvaluationInformationsSectionProps {
-    control: Control<createEvaluationData>;
+interface EvaluationInformationsSectionProps extends SectionEvaluationProps {
     type_evaluations: string[];
 }
 
+// Message d'erreur d'un champ, au format attendu par FieldError
+const Erreur = ({ message }: { message?: string }) =>
+    message ? <FieldError errors={[{ message }]} /> : null;
+
 const EvaluationInformationsSection = ({
-    control,
+    valeurs,
+    errors,
+    onChange,
     type_evaluations,
 }: EvaluationInformationsSectionProps) => {
     return (
@@ -46,160 +50,111 @@ const EvaluationInformationsSection = ({
 
             <div className="flex flex-col gap-6">
                 {/* Type */}
-                <Controller
-                    name="type"
-                    control={control}
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={field.name}>
-                                Type d'évaluation
-                            </FieldLabel>
+                <Field data-invalid={!!errors.type}>
+                    <FieldLabel htmlFor="type">Type d'évaluation</FieldLabel>
 
-                            <Select
-                                value={field.value}
-                                onValueChange={field.onChange}
-                            >
-                                <SelectTrigger
-                                    id={field.name}
-                                    className="h-11 w-full"
-                                    aria-invalid={fieldState.invalid}
-                                >
-                                    <SelectValue placeholder="Sélectionner un type" />
-                                </SelectTrigger>
+                    <Select
+                        name="type"
+                        value={valeurs.type}
+                        onValueChange={(valeur) => onChange('type', valeur)}
+                    >
+                        <SelectTrigger
+                            id="type"
+                            className="h-11 w-full"
+                            aria-invalid={!!errors.type}
+                        >
+                            <SelectValue placeholder="Sélectionner un type" />
+                        </SelectTrigger>
 
-                                <SelectContent>
-                                    {type_evaluations.map((type) => (
-                                        <SelectItem key={type} value={type}>
-                                            {type}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                        <SelectContent>
+                            {type_evaluations.map((type) => (
+                                <SelectItem key={type} value={type}>
+                                    {type}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
 
-                            {fieldState.invalid && (
-                                <FieldError errors={[fieldState.error]} />
-                            )}
-                        </Field>
-                    )}
-                />
+                    <Erreur message={errors.type} />
+                </Field>
 
                 {/* Titre */}
-                <Controller
-                    name="titre"
-                    control={control}
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={field.name}>Titre</FieldLabel>
+                <Field data-invalid={!!errors.titre}>
+                    <FieldLabel htmlFor="titre">Titre</FieldLabel>
 
-                            <Input
-                                id={field.name}
-                                {...field}
-                                aria-invalid={fieldState.invalid}
-                                placeholder="Ex. Examen final de Mathématiques financières"
-                                className="h-11"
-                            />
+                    <Input
+                        id="titre"
+                        name="titre"
+                        value={valeurs.titre}
+                        onChange={(e) => onChange('titre', e.target.value)}
+                        aria-invalid={!!errors.titre}
+                        placeholder="Ex. Examen final de Mathématiques financières"
+                        className="h-11"
+                    />
 
-                            {fieldState.invalid && (
-                                <FieldError errors={[fieldState.error]} />
-                            )}
-                        </Field>
-                    )}
-                />
+                    <Erreur message={errors.titre} />
+                </Field>
 
                 {/* Date */}
-                <Controller
-                    name="date"
-                    control={control}
-                    render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor={field.name}>Date</FieldLabel>
+                <Field data-invalid={!!errors.date}>
+                    <FieldLabel htmlFor="date">Date</FieldLabel>
 
-                            <Input
-                                id={field.name}
-                                type="date"
-                                {...field}
-                                aria-invalid={fieldState.invalid}
-                                className="h-11 tabular-nums"
-                            />
+                    <Input
+                        id="date"
+                        name="date"
+                        type="date"
+                        value={valeurs.date}
+                        onChange={(e) => onChange('date', e.target.value)}
+                        aria-invalid={!!errors.date}
+                        className="h-11 tabular-nums"
+                    />
 
-                            {fieldState.invalid && (
-                                <FieldError errors={[fieldState.error]} />
-                            )}
-                        </Field>
-                    )}
-                />
+                    <Erreur message={errors.date} />
+                </Field>
 
                 {/* Coefficient + note maximale */}
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                    <Controller
-                        name="coefficient"
-                        control={control}
-                        render={({ field, fieldState }) => (
-                            <Field data-invalid={fieldState.invalid}>
-                                <FieldLabel htmlFor={field.name}>
-                                    Coefficient
-                                </FieldLabel>
+                    <Field data-invalid={!!errors.coefficient}>
+                        <FieldLabel htmlFor="coefficient">
+                            Coefficient
+                        </FieldLabel>
 
-                                <Input
-                                    id={field.name}
-                                    type="number"
-                                    min={1}
-                                    name={field.name}
-                                    value={field.value ?? ''}
-                                    ref={field.ref}
-                                    onBlur={field.onBlur}
-                                    onChange={(e) => {
-                                        field.onChange(
-                                            e.target.value === ''
-                                                ? undefined
-                                                : Number(e.target.value),
-                                        );
-                                    }}
-                                    aria-invalid={fieldState.invalid}
-                                    className="h-11 tabular-nums"
-                                />
+                        <Input
+                            id="coefficient"
+                            name="coefficient"
+                            type="number"
+                            min={1}
+                            value={valeurs.coefficient}
+                            onChange={(e) =>
+                                onChange('coefficient', e.target.value)
+                            }
+                            aria-invalid={!!errors.coefficient}
+                            className="h-11 tabular-nums"
+                        />
 
-                                {fieldState.invalid && (
-                                    <FieldError errors={[fieldState.error]} />
-                                )}
-                            </Field>
-                        )}
-                    />
+                        <Erreur message={errors.coefficient} />
+                    </Field>
 
-                    <Controller
-                        name="note_maximale"
-                        control={control}
-                        render={({ field, fieldState }) => (
-                            <Field data-invalid={fieldState.invalid}>
-                                <FieldLabel htmlFor={field.name}>
-                                    Note maximale
-                                </FieldLabel>
+                    <Field data-invalid={!!errors.note_maximale}>
+                        <FieldLabel htmlFor="note_maximale">
+                            Note maximale
+                        </FieldLabel>
 
-                                <Input
-                                    id={field.name}
-                                    type="number"
-                                    min={1}
-                                    name={field.name}
-                                    value={field.value ?? ''}
-                                    ref={field.ref}
-                                    onBlur={field.onBlur}
-                                    onChange={(e) => {
-                                        field.onChange(
-                                            e.target.value === ''
-                                                ? 0
-                                                : Number(e.target.value),
-                                        );
-                                    }}
-                                    aria-invalid={fieldState.invalid}
-                                    className="h-11 tabular-nums"
-                                />
+                        <Input
+                            id="note_maximale"
+                            name="note_maximale"
+                            type="number"
+                            min={1}
+                            value={valeurs.note_maximale}
+                            onChange={(e) =>
+                                onChange('note_maximale', e.target.value)
+                            }
+                            aria-invalid={!!errors.note_maximale}
+                            className="h-11 tabular-nums"
+                        />
 
-                                {fieldState.invalid && (
-                                    <FieldError errors={[fieldState.error]} />
-                                )}
-                            </Field>
-                        )}
-                    />
+                        <Erreur message={errors.note_maximale} />
+                    </Field>
                 </div>
             </div>
         </Card>

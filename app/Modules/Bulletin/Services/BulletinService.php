@@ -149,7 +149,7 @@ class BulletinService
     }
 
     /**
-     * Génère ou actualise le bulletin officiel d'une inscription pour une période donnée.
+     * Génère ou actualise le bulletin officiel d'une inscription (d'un etudiant) pour une période donnée.
      */
     public function genererBulletinPourInscription(int $inscriptionId, int $periodeId): Bulletin
     {
@@ -208,9 +208,9 @@ class BulletinService
             $inscriptions = Inscription::whereHas('niveaux', function ($q) use ($classeId) {
                 $q->where('niveaux.id', $classeId);
             })
-            ->where('annee_universitaire_id', $periode->annee_universitaire_id)
-            ->with('etudiant')
-            ->get();
+                ->where('annee_universitaire_id', $periode->annee_universitaire_id)
+                ->with('etudiant')
+                ->get();
 
             if ($inscriptions->isEmpty()) {
                 throw new Exception("Aucune inscription trouvée pour cette classe pour l'année académique sélectionnée.");
@@ -276,6 +276,8 @@ class BulletinService
      * Règle de compétition pour ex æquo :
      * Si deux étudiants ont la même moyenne, ils ont le même rang (ex: 1er, 1er ex æquo, puis 3e).
      * Les étudiants sans moyenne générale restent avec un rang null (non classés).
+     * Les bulletins publiés sont aussi reclassés (rang dynamique, décision du propriétaire) ;
+     * seuls les bulletins dont le rang ou l'effectif change sont réécrits, avec invalidation du PDF.
      */
     public function calculerRangsEtEffectif(int $classeId, int $periodeId): void
     {
@@ -284,8 +286,8 @@ class BulletinService
         $inscriptions = Inscription::whereHas('niveaux', function ($q) use ($classeId) {
             $q->where('niveaux.id', $classeId);
         })
-        ->where('annee_universitaire_id', $periode->annee_universitaire_id)
-        ->pluck('id');
+            ->where('annee_universitaire_id', $periode->annee_universitaire_id)
+            ->pluck('id');
 
         $effectif = $inscriptions->count();
 
@@ -309,20 +311,31 @@ class BulletinService
                 $rangActuel = $index + 1;
             }
 
-            $bulletin->update([
-                'rang' => $rangActuel,
-                'effectif_classe' => $effectif,
-            ]);
+            $this->mettreAJourRang($bulletin, $rangActuel, $effectif);
 
             $precedenteMoyenne = $bulletin->moyenne_generale;
         }
 
         // Pour les bulletins sans moyenne
         foreach ($bulletinsSansMoyenne as $bulletin) {
-            $bulletin->update([
-                'rang' => null,
-                'effectif_classe' => $effectif,
-            ]);
+            $this->mettreAJourRang($bulletin, null, $effectif);
+        }
+    }
+
+    /**
+     * Enregistre le rang et l'effectif d'un bulletin.
+     * Le rang est dynamique, même pour un bulletin publié (décision du propriétaire) :
+     * s'il change, le PDF en cache est marqué à régénérer.
+     * isDirty compare avec la valeur lue en base. Il traite "2" et 2 comme égaux, donc pas de faux positif avec MySQL.
+     */
+    private function mettreAJourRang(Bulletin $bulletin, ?int $rang, int $effectif): void
+    {
+        $bulletin->rang = $rang;
+        $bulletin->effectif_classe = $effectif;
+
+        if ($bulletin->isDirty(['rang', 'effectif_classe'])) {
+            $bulletin->is_changed = true;
+            $bulletin->save();
         }
     }
 
@@ -332,15 +345,14 @@ class BulletinService
      */
     public function getBulletinsData(int $classeId, int $periodeId): array
     {
-        $classe = Niveau::findOrFail($classeId);
         $periode = PeriodeAcademique::findOrFail($periodeId);
 
         $inscriptions = Inscription::whereHas('niveaux', function ($q) use ($classeId) {
             $q->where('niveaux.id', $classeId);
         })
-        ->where('annee_universitaire_id', $periode->annee_universitaire_id)
-        ->with(['etudiant', 'niveaux'])
-        ->get();
+            ->where('annee_universitaire_id', $periode->annee_universitaire_id)
+            ->with(['etudiant', 'niveaux'])
+            ->get();
 
         if ($inscriptions->isEmpty()) {
             return [
@@ -357,12 +369,15 @@ class BulletinService
         $enseignements = $this->getEnseignementsClasse($classeId, $periode->annee_universitaire_id);
         $inscriptionIds = $inscriptions->pluck('id')->toArray();
 
-        // Récupération en bloc des moyennes et bulletins
+        // Récupération en bloc des moyennes des inscrits pour cette periode academique
+        // et les regrouper en par inscription_id
         $moyennesParInscription = Moyenne::whereIn('inscription_id', $inscriptionIds)
             ->where('periode_academique_id', $periodeId)
             ->get()
             ->groupBy('inscription_id');
 
+        // Récupération en bloc des bulletins des inscrits pour cette periode academique
+        // et les regrouper en par inscription_id
         $bulletinsParInscription = Bulletin::whereIn('inscription_id', $inscriptionIds)
             ->where('periode_academique_id', $periodeId)
             ->get()

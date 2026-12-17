@@ -26,6 +26,8 @@ interface BulletinPageProps {
     periodes: Periode[];
     annees?: AnneeUniversitaire[];
     anneeActive?: AnneeUniversitaire;
+    /** Classe et période demandées dans l'URL (?classe=&periode=), ex. depuis le tableau de bord */
+    filtres?: { classe: number | null; periode: number | null };
     [key: string]: unknown;
 }
 
@@ -35,6 +37,7 @@ export default function Index() {
         periodes = [],
         annees = [],
         anneeActive,
+        filtres,
     } = usePage<BulletinPageProps>().props;
 
     // Filtres de session académique
@@ -42,8 +45,12 @@ export default function Index() {
         anneeActive?.id?.toString() ??
             (annees.length > 0 ? annees[0].id.toString() : ''),
     );
-    const [selectedClasse, setSelectedClasse] = useState<string>('');
-    const [selectedPeriode, setSelectedPeriode] = useState<string>('');
+    const [selectedClasse, setSelectedClasse] = useState<string>(
+        filtres?.classe?.toString() ?? '',
+    );
+    const [selectedPeriode, setSelectedPeriode] = useState<string>(
+        filtres?.periode?.toString() ?? '',
+    );
 
     // Filtres de recherche & d'état
     const [searchTerm, setSearchTerm] = useState<string>('');
@@ -72,9 +79,20 @@ export default function Index() {
         actionLoadingId,
     } = useBulletin();
 
+    // Classe et période reçues dans l'URL : chargement direct à l'ouverture de la page
+    useEffect(() => {
+        if (filtres?.classe && filtres?.periode) {
+            getBulletins(filtres.classe, filtres.periode);
+        }
+        // Une seule fois, à l'ouverture : les changements suivants passent par « Charger »
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     // Nom de la classe et libellé de la période sélectionnés
     const classeObj = niveaux.find((n) => n.id.toString() === selectedClasse);
-    const periodeObj = periodes.find((p) => p.id.toString() === selectedPeriode);
+    const periodeObj = periodes.find(
+        (p) => p.id.toString() === selectedPeriode,
+    );
     const anneeObj = annees.find((a) => a.id.toString() === selectedAnnee);
 
     // Chargement automatique lors du changement de sélection classe/période
@@ -97,6 +115,7 @@ export default function Index() {
         setIsMassGenerationOpen(true);
     };
 
+    // Régénération des bulletions en masse
     const handleExecuterGenerationMasse = async () => {
         if (selectedClasse && selectedPeriode) {
             await genererBulletins(
@@ -267,10 +286,11 @@ export default function Index() {
 
                 {/* Tableau principal des bulletins & états de chargement */}
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-24 text-center bg-card/40">
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-card/40 py-24 text-center">
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                         <p className="mt-3 text-sm font-medium text-muted-foreground">
-                            Chargement des résultats et bilans de la promotion...
+                            Chargement des résultats et bilans de la
+                            promotion...
                         </p>
                     </div>
                 ) : bulletins.length === 0 ? (
@@ -291,7 +311,8 @@ export default function Index() {
                 ) : filteredBulletins.length === 0 ? (
                     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-card/30 py-16 text-center">
                         <p className="text-sm font-medium text-foreground">
-                            Aucun étudiant ne correspond aux critères de recherche.
+                            Aucun étudiant ne correspond aux critères de
+                            recherche.
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">
                             Essayez de modifier votre mot-clé ou vos filtres de

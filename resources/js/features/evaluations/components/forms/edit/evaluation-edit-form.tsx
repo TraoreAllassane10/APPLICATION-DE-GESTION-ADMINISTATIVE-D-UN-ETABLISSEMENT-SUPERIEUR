@@ -1,106 +1,100 @@
 import { Button } from '@/components/ui/button';
-import useEvaluation from '@/features/evaluations/hooks/useEvaluation';
-import useEvaluationProfesseur from '@/features/evaluations/hooks/useEvaluationProfesseur';
-import { Evaluation } from '@/features/evaluations/types/evaluation.types';
 import {
-    updateEvaluationData,
-    updateEvaluationSchema,
-} from '@/features/evaluations/validations/updateEvaluationSchema';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from '@inertiajs/react';
-import dayjs from 'dayjs';
+    ChampEvaluationEdit,
+    Evaluation,
+    EvaluationEditValeurs,
+} from '@/features/evaluations/types/evaluation.types';
+import type { RouteFormDefinition } from '@/wayfinder';
+import { Form, Link } from '@inertiajs/react';
 import { CheckCircle2, Loader2 } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { useState } from 'react';
+import toast from 'react-hot-toast';
 import EvaluationEditInformationsSection from './evaluation-edit-informations-section';
 
 interface EvaluationFormProps {
     evaluation: Evaluation;
     type_evaluations: string[];
     retourUrl: string;
+    /** Route de modification : EvaluationController ou ProfesseurEvaluationController (.update.form(id)) */
+    formulaire: RouteFormDefinition<'post'>;
 }
 
 const EvaluationEditForm = ({
     evaluation,
     type_evaluations,
     retourUrl,
+    formulaire,
 }: EvaluationFormProps) => {
-    const {
-        control,
-        handleSubmit,
-        formState: { isSubmitting },
-    } = useForm<updateEvaluationData>({
-        resolver: zodResolver(updateEvaluationSchema),
-        values: {
-            type: String(evaluation.type ?? ''),
-            titre: evaluation.titre ?? '',
-            date: evaluation.date ?? '',
-            coefficient: evaluation.coefficient ?? 1,
-            note_maximale: evaluation.note_maximale ?? 20,
-        },
+    // Valeurs actuelles de l'évaluation ; elles sont envoyées par les champs nommés du <Form>
+    const [valeurs, setValeurs] = useState<EvaluationEditValeurs>({
+        type: String(evaluation.type ?? ''),
+        titre: evaluation.titre ?? '',
+        date: evaluation.date ?? '',
+        coefficient: String(evaluation.coefficient ?? 1),
+        note_maximale: String(evaluation.note_maximale ?? 20),
     });
 
-    const { updateEvaluation, loading } = useEvaluation();
-    const {
-        updateEvaluation: professeurUpdateEvaluation,
-        loading: professeurLoading,
-    } = useEvaluationProfesseur();
-
-    const enCours = isSubmitting || loading || professeurLoading;
-
-    const pathname = window.location.pathname;
-
-    const onSubmit = async (data: updateEvaluationData) => {
-        const formattedDate = dayjs(new Date(data.date)).format('YYYY-MM-DD');
-
-        if (pathname.startsWith('/professeur')) {
-            await professeurUpdateEvaluation(evaluation.id, {
-                coefficient: data.coefficient,
-                titre: data.titre,
-                note_maximale: data.note_maximale,
-                type: data.type,
-                date: formattedDate,
-            });
-
-            return;
-        }
-
-        await updateEvaluation(evaluation.id, {
-            coefficient: data.coefficient,
-            titre: data.titre,
-            note_maximale: data.note_maximale,
-            type: data.type,
-            date: formattedDate,
-        });
-    };
-
     return (
-        <form
-            onSubmit={handleSubmit(onSubmit)}
+        <Form
+            {...formulaire}
             className="flex flex-col gap-6"
             noValidate
+            onSuccess={() => toast.success('Evaluation modifiée avec succès')}
+            onError={(errors) => {
+                // Erreur globale du serveur (ex. barème incompatible avec les notes saisies)
+                if (errors.formulaire) {
+                    toast.error(errors.formulaire);
+                }
+            }}
         >
-            <EvaluationEditInformationsSection
-                control={control}
-                type_evaluations={type_evaluations}
-            />
+            {({ errors, processing, clearErrors }) => {
+                // L'erreur d'un champ disparaît dès qu'on le modifie
+                const changer = (
+                    champ: ChampEvaluationEdit,
+                    valeur: string,
+                ) => {
+                    setValeurs((actuelles) => ({
+                        ...actuelles,
+                        [champ]: valeur,
+                    }));
+                    clearErrors(champ);
+                };
 
-            <div className="flex flex-wrap items-center justify-end gap-3">
-                <Button type="button" variant="outline" asChild>
-                    <Link href={retourUrl}>Annuler</Link>
-                </Button>
+                return (
+                    <>
+                        <EvaluationEditInformationsSection
+                            valeurs={valeurs}
+                            errors={errors}
+                            onChange={changer}
+                            type_evaluations={type_evaluations}
+                        />
 
-                <Button type="submit" disabled={enCours}>
-                    {enCours ? (
-                        <Loader2 className="size-4 animate-spin" aria-hidden />
-                    ) : (
-                        <CheckCircle2 className="size-4" aria-hidden />
-                    )}
-                    {enCours
-                        ? "Modification de l'évaluation…"
-                        : "Modifier l'évaluation"}
-                </Button>
-            </div>
-        </form>
+                        <div className="flex flex-wrap items-center justify-end gap-3">
+                            <Button type="button" variant="outline" asChild>
+                                <Link href={retourUrl}>Annuler</Link>
+                            </Button>
+
+                            <Button type="submit" disabled={processing}>
+                                {processing ? (
+                                    <Loader2
+                                        className="size-4 animate-spin"
+                                        aria-hidden
+                                    />
+                                ) : (
+                                    <CheckCircle2
+                                        className="size-4"
+                                        aria-hidden
+                                    />
+                                )}
+                                {processing
+                                    ? "Modification de l'évaluation…"
+                                    : "Modifier l'évaluation"}
+                            </Button>
+                        </div>
+                    </>
+                );
+            }}
+        </Form>
     );
 };
 

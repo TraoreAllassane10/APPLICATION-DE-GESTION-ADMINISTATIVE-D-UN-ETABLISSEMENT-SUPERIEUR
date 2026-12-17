@@ -1,3 +1,4 @@
+import EvaluationController from '@/actions/App/Modules/Evaluation/Controllers/EvaluationController';
 import { Enseignement } from '@/features/enseignement/types/enseignement.types';
 import EvaluationForm from '@/features/evaluations/components/forms/add/evaluation-form';
 import AppLayout from '@/layouts/app-layout';
@@ -16,11 +17,13 @@ interface CreateEvaluationProps {
     enseignements: Enseignement[];
     periodes: Periode[];
     type_evaluations: string[];
+    /** Présélection reçue dans l'URL (?enseignement=&periode=), ex. depuis le tableau de bord */
+    valeursInitiales?: { enseignement: number | null; periode: number | null };
     [key: string]: unknown;
 }
 
 export default function Create() {
-    const { enseignements, periodes, type_evaluations } =
+    const { enseignements, periodes, type_evaluations, valeursInitiales } =
         usePage<CreateEvaluationProps>().props;
 
     return (
@@ -52,6 +55,8 @@ export default function Create() {
                     periodes={periodes}
                     type_evaluations={type_evaluations}
                     retourUrl={evaluations().url}
+                    formulaire={EvaluationController.store.form()}
+                    valeursInitiales={valeursInitiales}
                 />
             </div>
         </AppLayout>

@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
 /**
  * Formule unique de la moyenne d'un étudiant dans un enseignement, pour une période.
  *
- * Règles validées par le propriétaire :
+ * Règles :
  *  - une note de 0 compte ;
  *  - une absence (ou une note non saisie) vaut null et est exclue du calcul ;
  *  - barèmes /10 et /20 uniquement ;
@@ -168,9 +168,9 @@ class CalculMoyenneService
      */
     public function classer(array $moyennes): array
     {
-        $rangs = array_map(fn () => null, $moyennes);
+        $rangs = array_map(fn() => null, $moyennes);
 
-        $classees = array_filter($moyennes, fn ($valeur) => $valeur !== null);
+        $classees = array_filter($moyennes, fn($valeur) => $valeur !== null);
         arsort($classees);
 
         $position = 0;
@@ -204,7 +204,7 @@ class CalculMoyenneService
         foreach ($classeIds as $classeId) {
             $inscritsClasse = Inscription::query()
                 ->without(['etudiant', 'annee', 'niveaux'])
-                ->whereHas('niveaux', fn ($q) => $q->where('niveaux.id', $classeId))
+                ->whereHas('niveaux', fn($q) => $q->where('niveaux.id', $classeId))
                 ->where('annee_universitaire_id', $periode->annee_universitaire_id)
                 ->pluck('id');
 
@@ -214,7 +214,7 @@ class CalculMoyenneService
                 ->get();
 
             $rangs = $this->classer(
-                $moyennes->mapWithKeys(fn ($m) => [
+                $moyennes->mapWithKeys(fn($m) => [
                     $m->id => $m->valeur !== null ? (float) $m->valeur : null,
                 ])->all()
             );
@@ -261,7 +261,7 @@ class CalculMoyenneService
 
         return Inscription::query()
             ->without(['etudiant', 'annee', 'niveaux'])
-            ->whereHas('niveaux', fn ($q) => $q->whereIn('niveaux.id', $classeIds))
+            ->whereHas('niveaux', fn($q) => $q->whereIn('niveaux.id', $classeIds))
             ->where('annee_universitaire_id', $periode->annee_universitaire_id)
             ->pluck('id')
             ->unique()
