@@ -1,4 +1,3 @@
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import {
     Table,
@@ -8,6 +7,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import AvancementSaisie from '@/features/evaluations/components/AvancementSaisie';
 import { evaluations } from '@/routes';
 import { create as notesCreate } from '@/routes/notes';
 import type { RouteDefinition } from '@/wayfinder';
@@ -24,31 +24,6 @@ interface DernieresEvaluationsCardProps {
     lienNotes?: (evaluationId: number) => RouteDefinition<'get'>;
     libelleAction?: string;
 }
-
-// Badge d'avancement : complet (vert), partiel, ou aucune note
-const AvancementSaisie = ({
-    saisies,
-    attendues,
-}: Pick<DerniereEvaluation, 'saisies' | 'attendues'>) => {
-    if (attendues === 0) {
-        return <span className="text-sm text-muted-foreground">—</span>;
-    }
-
-    const complet = saisies >= attendues;
-
-    return (
-        <Badge
-            variant={complet ? 'default' : 'outline'}
-            className={
-                complet
-                    ? 'bg-emerald-600 text-white tabular-nums'
-                    : 'tabular-nums'
-            }
-        >
-            {saisies} / {attendues}
-        </Badge>
-    );
-};
 
 const DernieresEvaluationsCard = ({
     dernieresEvaluations,

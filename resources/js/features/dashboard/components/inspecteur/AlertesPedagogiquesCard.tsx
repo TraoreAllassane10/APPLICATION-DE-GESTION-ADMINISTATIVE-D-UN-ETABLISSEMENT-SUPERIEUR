@@ -50,10 +50,12 @@ export type ActionsAlertes = Partial<
 >;
 
 // Paramètres d'URL sans valeur vide (pas de « ?periode= » sans période)
-export const parametres = (valeurs: Record<string, number | null>) => ({
+export const parametres = (
+    valeurs: Record<string, number | string | null>,
+) => ({
     query: Object.fromEntries(
         Object.entries(valeurs).filter(([, valeur]) => valeur !== null),
-    ) as Record<string, number>,
+    ) as Record<string, number | string>,
 });
 
 const ACTIONS_INSPECTEUR: ActionsAlertes = {
@@ -74,7 +76,8 @@ const ACTIONS_INSPECTEUR: ActionsAlertes = {
         icone: ClipboardPen,
         libelleAction: 'Voir les notes',
         lienElement: (element) => notesCreate(element.id),
-        lienListe: (periode) => evaluations(parametres({ periode })),
+        lienListe: (periode) =>
+            evaluations(parametres({ periode, saisie: 'incomplete' })),
     },
     bulletins_non_generes: {
         icone: FileText,

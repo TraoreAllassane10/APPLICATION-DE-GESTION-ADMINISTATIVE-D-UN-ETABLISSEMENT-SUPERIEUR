@@ -51,6 +51,8 @@ export interface ElementAlerte {
     id: number;
     libelle: string;
     detail: string;
+    /** Appréciations à saisir : classe concernée, pour ouvrir la page Moyennes déjà filtrée */
+    classeId?: number;
 }
 
 export interface AlertePedagogique {

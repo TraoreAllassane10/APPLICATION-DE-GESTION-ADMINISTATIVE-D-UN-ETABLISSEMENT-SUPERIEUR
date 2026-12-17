@@ -63,12 +63,20 @@ const ACTIONS_PROFESSEUR: ActionsAlertes = {
         icone: ClipboardPen,
         libelleAction: 'Saisir les notes',
         lienElement: (element) => notesCreate(element.id),
-        lienListe: (periode) => evaluations(parametres({ periode })),
+        lienListe: (periode) =>
+            evaluations(parametres({ periode, saisie: 'incomplete' })),
     },
     appreciations_manquantes: {
         icone: MessageSquareText,
         libelleAction: 'Saisir les appréciations',
-        lienElement: () => moyennes(),
+        lienElement: (element, periode) =>
+            moyennes(
+                parametres({
+                    classe: element.classeId ?? null,
+                    enseignement: element.id,
+                    periode,
+                }),
+            ),
         lienListe: () => moyennes(),
     },
 };

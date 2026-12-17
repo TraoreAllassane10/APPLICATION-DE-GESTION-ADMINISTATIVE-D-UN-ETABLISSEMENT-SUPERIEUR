@@ -16,9 +16,9 @@ import {
 import { SharedData } from '@/types';
 import { formatRang } from '@/utils/util';
 import { Link, usePage } from '@inertiajs/react';
-import { Check, Pencil, X } from 'lucide-react';
+import { Check, Lock, Pencil, X } from 'lucide-react';
 import { useState } from 'react';
-import { appreciations } from '../constants/data';
+import { appreciationSuggeree, appreciations } from '../constants/data';
 import { Moyenne } from '../types/moyennes.types';
 import { formatAppreciation, formatNote } from '../utils';
 
@@ -27,8 +27,81 @@ interface MoyenneTableauSectionProps {
     coefficient: string;
     onChangeCoefficient: (value: string) => void;
     onUpdateCoefficient: () => Promise<void>;
-    onUpdateAppreciation: (inscriptionId: number, Appreciation: string) => void;
+    onUpdateAppreciation: (moyenneId: number, appreciation: string) => void;
+    /** Une appréciation est en cours d'enregistrement : les listes sont désactivées */
+    enregistrement?: boolean;
 }
+
+// Appréciation d'un étudiant (professeur) : liste, suggestion d'après la moyenne, verrou après publication
+const CelluleAppreciation = ({
+    moyenne,
+    enregistrement,
+    onUpdateAppreciation,
+}: {
+    moyenne: Moyenne;
+    enregistrement: boolean;
+    onUpdateAppreciation: (moyenneId: number, appreciation: string) => void;
+}) => {
+    const nom = `${moyenne.nom} ${moyenne.prenom}`;
+
+    if (moyenne.bulletinPublie) {
+        return (
+            <span className="inline-flex items-center gap-1.5 text-sm">
+                {moyenne.appreciation || '—'}
+                <Lock
+                    className="size-3.5 text-muted-foreground"
+                    aria-label="Bulletin publié : appréciation figée"
+                />
+            </span>
+        );
+    }
+
+    // Sans moyenne enregistrée, il n'y a rien à apprécier
+    if (!moyenne.moyenne_id) {
+        return <span className="text-muted-foreground">—</span>;
+    }
+
+    const suggestion = appreciationSuggeree(moyenne.moyenne);
+
+    return (
+        <div className="flex flex-col items-center gap-1">
+            <NativeSelect
+                aria-label={`Appréciation de ${nom}`}
+                value={moyenne.appreciation ?? ''}
+                disabled={enregistrement}
+                onChange={(e) =>
+                    e.target.value &&
+                    onUpdateAppreciation(moyenne.moyenne_id, e.target.value)
+                }
+            >
+                <NativeSelectOption value="" disabled>
+                    Choisir…
+                </NativeSelectOption>
+
+                {appreciations.map((appreciation) => (
+                    <NativeSelectOption key={appreciation} value={appreciation}>
+                        {appreciation}
+                    </NativeSelectOption>
+                ))}
+            </NativeSelect>
+
+            {/* Proposée seulement tant qu'aucune appréciation n'est choisie */}
+            {suggestion && !moyenne.appreciation && (
+                <button
+                    type="button"
+                    disabled={enregistrement}
+                    onClick={() =>
+                        onUpdateAppreciation(moyenne.moyenne_id, suggestion)
+                    }
+                    className="rounded-sm text-xs text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+                >
+                    Suggestion : {suggestion}
+                    <span className="sr-only"> pour {nom}</span>
+                </button>
+            )}
+        </div>
+    );
+};
 
 const MoyenneTableauSection = ({
     moyennes,
@@ -36,6 +109,7 @@ const MoyenneTableauSection = ({
     onChangeCoefficient,
     onUpdateCoefficient,
     onUpdateAppreciation,
+    enregistrement = false,
 }: MoyenneTableauSectionProps) => {
     const { user } = usePage<SharedData>().props.auth;
 
@@ -233,32 +307,13 @@ const MoyenneTableauSection = ({
                                             </span>
                                         )
                                     ) : (
-                                        <NativeSelect
-                                            aria-label={`Appréciation de ${moyenne.nom} ${moyenne.prenom}`}
-                                            onChange={(e) =>
-                                                onUpdateAppreciation(
-                                                    moyenne.moyenne_id,
-                                                    e.target.value,
-                                                )
+                                        <CelluleAppreciation
+                                            moyenne={moyenne}
+                                            enregistrement={enregistrement}
+                                            onUpdateAppreciation={
+                                                onUpdateAppreciation
                                             }
-                                        >
-                                            <NativeSelectOption value=""></NativeSelectOption>
-
-                                            {appreciations.map(
-                                                (appreciation) => (
-                                                    <NativeSelectOption
-                                                        key={appreciation}
-                                                        value={appreciation}
-                                                        selected={
-                                                            moyenne.appreciation ==
-                                                            appreciation
-                                                        }
-                                                    >
-                                                        {appreciation}
-                                                    </NativeSelectOption>
-                                                ),
-                                            )}
-                                        </NativeSelect>
+                                        />
                                     )}
                                 </TableCell>
                             </TableRow>

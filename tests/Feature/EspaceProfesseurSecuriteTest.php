@@ -246,3 +246,50 @@ test('La page de saisie signale les étudiants dont le bulletin est publié', fu
 test('La route d\'envoi à l\'inspecteur n\'existe plus', function () {
     expect(Route::has('professeur.evaluations.send_pedagogique'))->toBeFalse();
 });
+
+test('Les moyennes indiquent si le bulletin de l\'étudiant est publié', function () {
+    moyenneDeTest($this->enseignement);
+    $parametres = [
+        'classeId' => $this->niveau->id,
+        'enseignementId' => $this->enseignement->id,
+        'periodeId' => $this->periode->id,
+    ];
+
+    $this->getJson(route('professeur.moyennes.getMoyennes', $parametres))
+        ->assertOk()
+        ->assertJsonPath('data.0.bulletinPublie', false);
+
+    publierBulletinDeTest();
+
+    $this->getJson(route('professeur.moyennes.getMoyennes', $parametres))
+        ->assertOk()
+        ->assertJsonPath('data.0.bulletinPublie', true);
+});
+
+test('La page Moyennes présélectionne la classe, l\'enseignement et la période de l\'URL', function () {
+    $this->get(route('professeur.moyennes', [
+        'classe' => $this->niveau->id,
+        'enseignement' => $this->enseignement->id,
+        'periode' => $this->periode->id,
+    ]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filtres.classe', $this->niveau->id)
+            ->where('filtres.enseignement', $this->enseignement->id)
+            ->where('filtres.periode', $this->periode->id));
+});
+
+test('La présélection de la page Moyennes ignore l\'enseignement d\'un collègue et une classe inconnue', function () {
+    $this->get(route('professeur.moyennes', [
+        'classe' => $this->niveau->id,
+        'enseignement' => $this->enseignementCollegue->id,
+    ]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filtres.classe', $this->niveau->id)
+            ->where('filtres.enseignement', null));
+
+    $this->get(route('professeur.moyennes', ['classe' => Niveau::factory()->create()->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('filtres.classe', null));
+});

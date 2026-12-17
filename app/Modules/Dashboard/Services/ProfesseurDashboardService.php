@@ -190,7 +190,7 @@ class ProfesseurDashboardService
     }
 
     /**
-     * Moyennes calculées sans appréciation, hors bulletins publiés (figés), regroupées par enseignement.
+     * Moyennes calculées sans appréciation, hors bulletins publiés (figés), regroupées par enseignement et par classe.
      * Signalées seulement quand la fin de la période approche.
      */
     private function alerteAppreciationsManquantes(int $anneeId, PeriodeAcademique $periode, Collection $enseignements): ?array
@@ -203,7 +203,7 @@ class ProfesseurDashboardService
             return null;
         }
 
-        $parEnseignement = DB::table('moyennes')
+        $aSaisir = DB::table('moyennes')
             ->join('inscriptions', 'inscriptions.id', '=', 'moyennes.inscription_id')
             ->leftJoin('bulletins', function ($join) {
                 $join->on('bulletins.inscription_id', '=', 'moyennes.inscription_id')
@@ -214,33 +214,41 @@ class ProfesseurDashboardService
             ->where('inscriptions.annee_universitaire_id', $anneeId)
             ->whereNotNull('moyennes.valeur')
             ->where(fn ($q) => $q->whereNull('moyennes.appreciation')->orWhere('moyennes.appreciation', ''))
-            ->where(fn ($q) => $q->whereNull('bulletins.statut')->orWhere('bulletins.statut', '!=', 'PUBLIE'))
-            ->groupBy('moyennes.enseignement_id')
-            ->selectRaw('moyennes.enseignement_id, COUNT(DISTINCT moyennes.id) as total')
-            ->pluck('total', 'enseignement_id');
+            ->where(fn ($q) => $q->whereNull('bulletins.statut')->orWhere('bulletins.statut', '!=', 'PUBLIE'));
 
-        if ($parEnseignement->isEmpty()) {
+        $nombre = (clone $aSaisir)->distinct()->count('moyennes.id');
+
+        if ($nombre === 0) {
             return null;
         }
 
+        // Regroupées par enseignement et par classe : la page Moyennes s'ouvre sur une classe
+        $parClasse = $aSaisir
+            ->join('inscription_niveau', 'inscription_niveau.inscription_id', '=', 'moyennes.inscription_id')
+            ->join('enseignement_classe', function ($join) {
+                $join->on('enseignement_classe.niveau_id', '=', 'inscription_niveau.niveau_id')
+                    ->on('enseignement_classe.enseignement_id', '=', 'moyennes.enseignement_id');
+            })
+            ->join('niveaux', 'niveaux.id', '=', 'inscription_niveau.niveau_id')
+            ->groupBy('moyennes.enseignement_id', 'inscription_niveau.niveau_id', 'niveaux.nom')
+            ->selectRaw('moyennes.enseignement_id, inscription_niveau.niveau_id, niveaux.nom as classe, COUNT(DISTINCT moyennes.id) as total')
+            ->orderByDesc('total')
+            ->get();
+
         $enseignementsParId = $enseignements->keyBy('id');
 
-        $elements = $parEnseignement->sortDesc()
-            ->take(SuiviPedagogiqueService::NOMBRE_ELEMENTS_PAR_ALERTE)
-            ->map(function ($total, $enseignementId) use ($enseignementsParId) {
-                $enseignement = $enseignementsParId[$enseignementId];
+        $elements = $parClasse->take(SuiviPedagogiqueService::NOMBRE_ELEMENTS_PAR_ALERTE)
+            ->map(fn ($ligne) => [
+                'id' => (int) $ligne->enseignement_id,
+                'classeId' => (int) $ligne->niveau_id,
+                'libelle' => $enseignementsParId[$ligne->enseignement_id]->cours?->nom ?? 'Matière inconnue',
+                'detail' => $this->suivi->joindre([
+                    $ligne->classe,
+                    $ligne->total.' appréciation(s) à saisir',
+                ]),
+            ]);
 
-                return [
-                    'id' => (int) $enseignementId,
-                    'libelle' => $enseignement->cours?->nom ?? 'Matière inconnue',
-                    'detail' => $this->suivi->joindre([
-                        $enseignement->niveaux->pluck('nom')->join(', '),
-                        $total.' appréciation(s) à saisir',
-                    ]),
-                ];
-            });
-
-        return $this->suivi->alerte('appreciations_manquantes', (int) $parEnseignement->sum(),
-            'appréciation(s) à saisir', $elements, $parEnseignement->count());
+        return $this->suivi->alerte('appreciations_manquantes', $nombre,
+            'appréciation(s) à saisir', $elements, $parClasse->count());
     }
 }

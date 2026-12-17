@@ -16,8 +16,8 @@ class EvaluationService
         protected CalculMoyenneService $calculMoyenneService
     ) {}
 
-    public function getEvaluationsPaginate(mixed $filtreEnseignement, mixed $filtrePeriode) {
-        return $this->evaluationRepository->paginate($filtreEnseignement, $filtrePeriode);
+    public function getEvaluationsPaginate(mixed $filtreEnseignement, mixed $filtrePeriode, mixed $filtreSaisie = null) {
+        return $this->evaluationRepository->paginate($filtreEnseignement, $filtrePeriode, $filtreSaisie);
     }
 
     public function getEvaluations() {

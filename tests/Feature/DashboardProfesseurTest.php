@@ -208,7 +208,9 @@ test('Les appréciations manquantes sont signalées à l\'approche de la fin de 
     $alerte = collect(tableauProfesseur()['alertes'])->firstWhere('cle', 'appreciations_manquantes');
 
     expect($alerte['nombre'])->toBe(1)
-        ->and($alerte['elements'][0]['id'])->toBe($this->enseignement->id);
+        ->and($alerte['elements'][0]['id'])->toBe($this->enseignement->id)
+        // La classe permet d'ouvrir la page Moyennes déjà filtrée
+        ->and($alerte['elements'][0]['classeId'])->toBe($this->niveau->id);
 });
 
 test('Une appréciation manquante sur un bulletin publié n\'est pas signalée', function () {

@@ -30,7 +30,7 @@ class ProfesseurMoyenneController extends Controller
      * Classes où le professeur enseigne sur l'année de travail, avec uniquement
      * ses enseignements de l'année (pas d'inscriptions : la page n'en a pas besoin).
      */
-    public function index()
+    public function index(Request $request)
     {
         $professeurId = Auth::user()->professeur->id;
         $anneeId = $this->anneeAcademiqueService->getAnneeActive()?->id;
@@ -47,9 +47,20 @@ class ProfesseurMoyenneController extends Controller
 
         $periodes = $this->periodeAcademiqueService->all();
 
+        // ?classe=&enseignement=&periode= : présélection (liens du tableau de bord),
+        // ignorée si la classe ou l'enseignement n'est pas à lui, ou si la période est inconnue
+        $classe = $niveaux->firstWhere('id', $request->integer('classe'));
+        $enseignementDemande = $request->integer('enseignement');
+        $periodeDemandee = $request->integer('periode');
+
         return Inertia::render('EspaceProfesseur/moyenne/Index', [
             'niveaux' => $niveaux,
             'periodes' => $periodes,
+            'filtres' => [
+                'classe' => $classe?->id,
+                'enseignement' => $classe?->enseignements->contains('id', $enseignementDemande) ? $enseignementDemande : null,
+                'periode' => collect($periodes)->contains('id', $periodeDemandee) ? $periodeDemandee : null,
+            ],
         ]);
     }
 

@@ -6,6 +6,7 @@ export default function useEvaluation() {
     const filterEvaluation = (
         filtreEnseignement: string,
         filtrePeriode: string,
+        filtreSaisie: string,
     ) => {
         try {
             return router.get(
@@ -13,6 +14,7 @@ export default function useEvaluation() {
                 {
                     enseignement: filtreEnseignement,
                     periode: filtrePeriode,
+                    saisie: filtreSaisie,
                     page: 1,
                 },
                 {

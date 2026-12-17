@@ -37,7 +37,7 @@ class ProfesseurEvaluationController extends Controller
         $filtrePeriode = $request->query('periode') ?? "all";
         $filtreEnseignement = $request->query('enseignement') ?? "all";
 
-        $evaluations = $this->professeurEvaluationService->getProfesseurEvaluation($filtreEnseignement, $filtrePeriode);
+        $evaluations = $this->professeurEvaluationService->getProfesseurEvaluation($filtreEnseignement, $filtrePeriode, $request->query('saisie'));
         $periodes = $this->periodeAcademiqueService->all();
 
         // Recupere tous les enseignements du professeur connecté
@@ -49,7 +49,7 @@ class ProfesseurEvaluationController extends Controller
             'evaluations' => $evaluations,
             "enseignements" => $enseignements,
             "periodes" => $periodes,
-            "filters" => $request->only(["enseignement", "periode"])
+            "filters" => $request->only(["enseignement", "periode", "saisie"])
         ]);
     }
 

@@ -6,20 +6,25 @@ import { NoteUpdate } from '../types/note.types';
 export default function useProfesseurNote() {
     const [loading, setLoading] = useState<boolean>(false);
 
-    const updateNotes = async (data: NoteUpdate) => {
+    // Renvoie true si les notes sont enregistrées (la page sait alors qu'il n'y a plus de modification en attente)
+    const updateNotes = async (data: NoteUpdate): Promise<boolean> => {
         try {
             setLoading(true);
 
-            const response = await axios.put(`/professeur/evaluation/notes/update`, data);
+            const response = await axios.put(
+                `/professeur/evaluation/notes/update`,
+                data,
+            );
 
             if (response.data.success) {
                 toast.success(
                     response.data.message ?? 'Notes enregistrées avec succès !',
                 );
-            }
-            else {
+                return true;
+            } else {
                 toast.error(
-                    response.data.message ?? 'L\'enregistrement des notes a échoué !',
+                    response.data.message ??
+                        "L'enregistrement des notes a échoué !",
                 );
             }
         } catch (error) {
@@ -33,6 +38,8 @@ export default function useProfesseurNote() {
         } finally {
             setLoading(false);
         }
+
+        return false;
     };
 
     return { updateNotes, loading };
