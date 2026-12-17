@@ -4,7 +4,6 @@ namespace App\Modules\Inscription\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\AnneeUniversitaire;
-use App\Models\Etudiant;
 use App\Models\Inscription;
 use App\Modules\AnneeAcademique\Services\AnneeAcademiqueService;
 use App\Modules\Inscription\Requests\CreateInscriptionRequest;
@@ -43,15 +42,14 @@ class InscriptionController extends Controller
         }
     }
 
-    public function create()
+    public function create(Request $request)
     {
         try {
-            $anneeActive = $this->anneeAcademiqueService->getAnneeActive();
-
-            // Recupere les etudiants qui ne sont pas incrire durant l'annee universitaire active
-            $etudiants = Etudiant::whereDoesntHave("inscriptions", function ($query) use ($anneeActive) {
-                return $query->where("annee_universitaire_id", $anneeActive->id);
-            })->get();
+            // Les étudiants ne sont pas chargés à l'ouverture de la page : la liste n'est
+            // calculée que lors d'une recherche (rechargement partiel "only: ['etudiants']").
+            $etudiants = Inertia::optional(
+                fn () => $this->inscriptionService->rechercherEtudiantsNonInscrits((string) $request->query('recherche', ''))
+            );
 
             $niveaux = $this->niveauService->getAllNiveaux();
 
@@ -59,8 +57,14 @@ class InscriptionController extends Controller
             $user = Auth::user();
             $annees = AnneeUniversitaire::where("id", $user->annee_active)->get();
 
+            // Étudiant présélectionné depuis son dossier (/inscriptions/create?etudiant=IP)
+            $etudiantSelectionne = $request->filled('etudiant')
+                ? $this->inscriptionService->trouverEtudiantNonInscrit((string) $request->query('etudiant'))
+                : null;
+
             return Inertia::render('inscription/Create', [
                 "etudiants" => $etudiants,
+                "etudiantSelectionne" => $etudiantSelectionne,
                 "niveaux" => $niveaux,
                 "annees" => $annees
             ]);
