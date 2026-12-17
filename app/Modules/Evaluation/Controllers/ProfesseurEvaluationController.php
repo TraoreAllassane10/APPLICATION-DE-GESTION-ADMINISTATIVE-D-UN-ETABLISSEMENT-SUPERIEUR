@@ -89,16 +89,15 @@ class ProfesseurEvaluationController extends Controller
             $inspecteurs = $this->userService->getInspecteursPedagogique();
             Notification::send($inspecteurs, new EvaluationCreatedNotification($evaluation));
 
-            return response()->json([
-                "success" => true,
-                "message" => "Evaluation crée avec succès"
-            ]);
+            // Formulaire <Form> d'Inertia : le toast de succès est affiché par le front (onSuccess)
+            return to_route('professeur.evaluations');
         } catch (Exception $e) {
+            // Comme avant la migration, toute erreur (y compris l'enseignement d'un autre professeur)
+            // affiche « La création d'evaluation a echouée ! »
             Log::error("La création d'evaluation a echoué !", ["erreur" => $e->getMessage()]);
 
-            return response()->json([
-                "success" => false,
-                "message" => "La création d'evaluation a echouée !"
+            throw ValidationException::withMessages([
+                'formulaire' => "La création d'evaluation a echouée !",
             ]);
         }
     }
@@ -124,19 +123,19 @@ class ProfesseurEvaluationController extends Controller
 
             $this->professeurEvaluationService->updateEvaluation($evaluation->id, $data);
 
-            return response()->json([
-                "success" => true,
-                "message" => "Evaluation modifiée avec succès"
-            ]);
+            // Formulaire <Form> d'Inertia : le toast de succès est affiché par le front (onSuccess)
+            return to_route('professeur.evaluations');
         } catch (ValidationException $e) {
-            // Erreur métier (ex. barème) : renvoyée en 422 pour être affichée à l'utilisateur
-            throw $e;
+            // Erreur métier (ex. barème incompatible avec les notes saisies) : affichée en toast,
+            // comme avant la migration, sous la clé globale « formulaire »
+            throw ValidationException::withMessages([
+                'formulaire' => collect($e->errors())->flatten()->first(),
+            ]);
         } catch (Exception $e) {
             Log::error("La Modification d'evaluation a echouée !", ["erreur" => $e->getMessage()]);
 
-            return response()->json([
-                "success" => false,
-                "message" => "La Modification d'evaluation a echouée !"
+            throw ValidationException::withMessages([
+                'formulaire' => "La Modification d'evaluation a echouée !",
             ]);
         }
     }

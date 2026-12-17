@@ -1,48 +1,39 @@
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import DashbaordPedagogie from '@/features/dashboard/components/DashbaordPedagogie';
 import DashbaordScolarite from '@/features/dashboard/components/DashbaordScolarite';
 import DashboardAdmin from '@/features/dashboard/components/DashboardAdmin';
+import BlocPedagogiqueSection from '@/features/dashboard/components/inspecteur/BlocPedagogiqueSection';
 import StatCardDashboard from '@/features/dashboard/components/StatCardDashboard';
 import {
+    BlocPedagogique,
     RepartitionNiveau,
     StatFinanciere,
     StatGlobales,
 } from '@/features/dashboard/types/dashboard.types';
-import { Evaluation } from '@/features/evaluations/types/evaluation.types';
 import { Inscription } from '@/features/inscription/types/inscription.types';
 import { Paiement } from '@/features/paiement/types/paiement.types';
 import AppLayout from '@/layouts/app-layout';
-import { evaluations } from '@/routes';
+import { create as evaluationsCreate } from '@/routes/evaluations';
 import { create as inscriptionsCreate } from '@/routes/inscriptions';
 import { Annee, Auth } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
-    ClipboardList,
+    ClipboardPlus,
     GraduationCap,
-    Layers,
     Network,
     Presentation,
     UserCheck,
     UserPlus,
 } from 'lucide-react';
 
+// Les props optionnelles ne sont envoyées qu'aux rôles autorisés (DashboardController)
 interface DashboardProps {
     anneeActive: Annee;
     stats_globales: StatGlobales;
-    stats_financiere: StatFinanciere;
-    derniers_paiements: Paiement[];
-    dernieres_inscriptions: Inscription[];
     repartitionNiveaux: RepartitionNiveau[];
-    dernieres_evaluations: Evaluation[];
+    stats_financiere?: StatFinanciere;
+    derniers_paiements?: Paiement[];
+    dernieres_inscriptions?: Inscription[];
+    pedagogie?: BlocPedagogique;
     auth: Auth;
     [key: string]: unknown;
 }
@@ -63,11 +54,11 @@ export default function Dashboard() {
         anneeActive,
         stats_globales,
         stats_financiere,
-        derniers_paiements,
-        dernieres_inscriptions,
+        derniers_paiements = [],
+        dernieres_inscriptions = [],
         auth,
         repartitionNiveaux,
-        dernieres_evaluations,
+        pedagogie,
     } = usePage<DashboardProps>().props;
 
     const aLeRole = (nom: string) =>
@@ -81,6 +72,7 @@ export default function Dashboard() {
     const voitFinances = isAdmin || isComptable;
     const voitScolarite = !voitFinances && isSecretaireScolarite;
     const peutInscrire = isAdmin || isComptable || isSecretaireScolarite;
+    const voitPedagogie = isAdmin || isInspecteurPedagogique;
 
     return (
         <AppLayout>
@@ -97,6 +89,15 @@ export default function Dashboard() {
                             Vue d'ensemble de l'année {anneeActive.libelle}
                         </p>
                     </div>
+
+                    {isInspecteurPedagogique && !peutInscrire && (
+                        <Button asChild>
+                            <Link href={evaluationsCreate()}>
+                                <ClipboardPlus aria-hidden="true" />
+                                Nouvelle évaluation
+                            </Link>
+                        </Button>
+                    )}
 
                     {peutInscrire && (
                         <Button asChild>
@@ -145,7 +146,7 @@ export default function Dashboard() {
                     </section>
                 )}
 
-                {voitFinances && (
+                {voitFinances && stats_financiere && (
                     <DashboardAdmin
                         anneeActive={anneeActive.libelle}
                         taux={stats_financiere.tauxRecouvrement}
@@ -163,130 +164,9 @@ export default function Dashboard() {
                     />
                 )}
 
-                {isInspecteurPedagogique && (
-                    <>
-                        <section
-                            aria-label="Indicateurs pédagogiques"
-                            className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
-                        >
-                            <StatCardDashboard
-                                label="Classes"
-                                value={stats_globales.totalClasses}
-                                icon={GraduationCap}
-                                iconClassName={ICONE_PRIMAIRE}
-                            />
-                            <StatCardDashboard
-                                label="Filières"
-                                value={stats_globales.totalFilieres}
-                                icon={Layers}
-                                iconClassName={ICONE_SUCCES}
-                            />
-                            <StatCardDashboard
-                                label="Enseignants"
-                                value={stats_globales.totalEnseignants}
-                                icon={Presentation}
-                                iconClassName={ICONE_ACCENT}
-                            />
-                        </section>
-
-                        <DashbaordPedagogie
-                            repartitionNiveaux={repartitionNiveaux}
-                        />
-
-                        <Card className="gap-4 p-6 shadow-sm">
-                            <div className="flex items-center justify-between gap-3">
-                                <div>
-                                    <h2 className="text-lg font-semibold text-foreground">
-                                        Dernières évaluations reçues
-                                    </h2>
-                                    <p className="text-sm text-muted-foreground">
-                                        Les 5 dernières évaluations que vous
-                                        avez reçues
-                                    </p>
-                                </div>
-                                <Link
-                                    href={evaluations()}
-                                    className="text-sm font-medium text-primary hover:underline"
-                                >
-                                    Tout voir
-                                </Link>
-                            </div>
-
-                            <Table>
-                                <TableHeader>
-                                    <TableRow className="bg-muted hover:bg-muted">
-                                        <TableHead>Titre</TableHead>
-                                        <TableHead>Type</TableHead>
-                                        <TableHead>Date</TableHead>
-                                        <TableHead>Note maximale</TableHead>
-                                        <TableHead>Coefficient</TableHead>
-                                        <TableHead>Matière</TableHead>
-                                        <TableHead>Période</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-
-                                <TableBody>
-                                    {dernieres_evaluations.length === 0 ? (
-                                        <TableRow>
-                                            <TableCell
-                                                colSpan={7}
-                                                className="h-40 text-center"
-                                            >
-                                                <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                                                    <ClipboardList
-                                                        className="size-10 opacity-20"
-                                                        aria-hidden="true"
-                                                    />
-                                                    <p className="text-sm">
-                                                        Aucune évaluation
-                                                        trouvée.
-                                                    </p>
-                                                </div>
-                                            </TableCell>
-                                        </TableRow>
-                                    ) : (
-                                        dernieres_evaluations.map(
-                                            (evaluation) => (
-                                                <TableRow key={evaluation.id}>
-                                                    <TableCell className="font-medium">
-                                                        {evaluation.titre}
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        {evaluation.type}
-                                                    </TableCell>
-                                                    <TableCell className="tabular-nums">
-                                                        {evaluation.date}
-                                                    </TableCell>
-                                                    <TableCell className="tabular-nums">
-                                                        {
-                                                            evaluation.note_maximale
-                                                        }
-                                                    </TableCell>
-                                                    <TableCell className="tabular-nums">
-                                                        {evaluation.coefficient}
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        {
-                                                            evaluation
-                                                                .enseignement
-                                                                .cours.nom
-                                                        }
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        {
-                                                            evaluation
-                                                                .periode_academique
-                                                                .libelle
-                                                        }
-                                                    </TableCell>
-                                                </TableRow>
-                                            ),
-                                        )
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </Card>
-                    </>
+                {/* Bloc pédagogique : sous le bloc financier pour l'administrateur */}
+                {voitPedagogie && pedagogie && (
+                    <BlocPedagogiqueSection pedagogie={pedagogie} />
                 )}
             </div>
         </AppLayout>

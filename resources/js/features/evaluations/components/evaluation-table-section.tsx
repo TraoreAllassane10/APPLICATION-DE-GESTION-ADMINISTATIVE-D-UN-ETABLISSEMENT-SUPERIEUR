@@ -52,11 +52,9 @@ const pastille =
 const EvaluationTableSection = ({
     evaluations,
 }: EvaluationTableSectionProps) => {
-    const { deleteEvaluation, loading } = useEvaluation();
-    const {
-        deleteEvaluation: professeurDeleteEvaluation,
-        loading: loadingProfesseur,
-    } = useEvaluationProfesseur();
+    const { deleteEvaluation } = useEvaluation();
+    const { deleteEvaluation: professeurDeleteEvaluation } =
+        useEvaluationProfesseur();
 
     const pathname = window.location.pathname;
     const estProfesseur = pathname.startsWith('/professeur');
@@ -256,10 +254,6 @@ const EvaluationTableSection = ({
                                                         )
                                                     }
                                                     className="cursor-pointer gap-2 text-destructive focus:text-destructive"
-                                                    disabled={
-                                                        loadingProfesseur ||
-                                                        loading
-                                                    }
                                                 >
                                                     <Trash2 className="size-4" />
                                                     Supprimer

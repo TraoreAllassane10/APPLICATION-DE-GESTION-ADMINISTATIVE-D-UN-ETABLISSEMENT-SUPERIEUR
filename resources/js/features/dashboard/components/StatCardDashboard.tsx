@@ -4,15 +4,18 @@ import type { ComponentType } from 'react';
 
 interface StatCardDashboardProps {
     label: string;
-    value: number;
+    /** Un nombre est formaté en fr-FR ; un texte (« 87 % », « En attente ») est affiché tel quel */
+    value: number | string;
     sub?: string;
     icon: ComponentType<{ className?: string }>;
     /** Classes du carré d'icône (fond + couleur), ex. « bg-primary/10 text-primary » */
     iconClassName: string;
 }
 
-const formatNombre = (valeur: number) =>
-    new Intl.NumberFormat('fr-FR').format(valeur);
+const formatNombre = (valeur: number | string) =>
+    typeof valeur === 'number'
+        ? new Intl.NumberFormat('fr-FR').format(valeur)
+        : valeur;
 
 const StatCardDashboard = ({
     label,

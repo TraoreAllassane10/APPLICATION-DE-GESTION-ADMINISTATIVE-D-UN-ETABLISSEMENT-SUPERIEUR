@@ -1,16 +1,16 @@
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Enseignement } from '@/features/enseignement/types/enseignement.types';
-import { createEvaluationData } from '@/features/evaluations/validations/createEvaluationSchema';
+import { EvaluationFormValeurs } from '@/features/evaluations/types/evaluation.types';
 import { Fragment } from 'react';
 
 interface EvaluationRecapitulatifSectionProps {
-    values: createEvaluationData;
+    valeurs: EvaluationFormValeurs;
     selectedEnseignement?: Enseignement;
 }
 
 const EvaluationRecapitulatifSection = ({
-    values,
+    valeurs,
     selectedEnseignement,
 }: EvaluationRecapitulatifSectionProps) => {
     const lignes = [
@@ -19,9 +19,9 @@ const EvaluationRecapitulatifSection = ({
             libelle: 'Professeur',
             valeur: selectedEnseignement?.professeur?.nom_prenom,
         },
-        { libelle: 'Évaluation', valeur: values.titre },
-        { libelle: 'Coefficient', valeur: values.coefficient },
-        { libelle: 'Note maximale', valeur: values.note_maximale },
+        { libelle: 'Évaluation', valeur: valeurs.titre },
+        { libelle: 'Coefficient', valeur: valeurs.coefficient },
+        { libelle: 'Note maximale', valeur: valeurs.note_maximale },
     ];
 
     return (
@@ -51,7 +51,7 @@ const EvaluationRecapitulatifSection = ({
                                 {ligne.libelle}
                             </dt>
                             <dd className="text-right font-medium tabular-nums">
-                                {ligne.valeur ?? '—'}
+                                {ligne.valeur || '—'}
                             </dd>
                         </div>
                     </Fragment>

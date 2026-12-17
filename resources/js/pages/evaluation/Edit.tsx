@@ -1,3 +1,4 @@
+import EvaluationController from '@/actions/App/Modules/Evaluation/Controllers/EvaluationController';
 import { Button } from '@/components/ui/button';
 import EvaluationEditContexteSection from '@/features/evaluations/components/forms/edit/evaluation-edit-contexte-section';
 import EvaluationEditForm from '@/features/evaluations/components/forms/edit/evaluation-edit-form';
@@ -67,6 +68,7 @@ function Edit() {
                     evaluation={evaluation}
                     type_evaluations={type_evaluations}
                     retourUrl={evaluations().url}
+                    formulaire={EvaluationController.update.form(evaluation.id)}
                 />
             </div>
         </AppLayout>

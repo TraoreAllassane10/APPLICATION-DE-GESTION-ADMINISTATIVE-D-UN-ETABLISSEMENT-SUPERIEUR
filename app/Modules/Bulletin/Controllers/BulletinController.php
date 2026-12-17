@@ -13,6 +13,7 @@ use App\Modules\Bulletin\Services\BulletinZipService;
 use App\Modules\PeriodeAcademique\Services\PeriodeAcademiqueService;
 use Exception;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -29,7 +30,7 @@ class BulletinController extends Controller
     /**
      * Affiche la page de consultation et de gestion des bulletins.
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
         Gate::authorize('viewAny', Bulletin::class);
 
@@ -41,6 +42,11 @@ class BulletinController extends Controller
             "niveaux" => $niveaux,
             "periodes" => $periodes,
             "annees" => $annees,
+            // ?classe=&periode= : classe et période à charger à l'ouverture (liens du tableau de bord)
+            "filtres" => [
+                "classe" => $request->integer('classe') ?: null,
+                "periode" => $request->integer('periode') ?: null,
+            ],
         ]);
     }
     

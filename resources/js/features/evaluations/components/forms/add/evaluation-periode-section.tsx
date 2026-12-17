@@ -7,18 +7,18 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { createEvaluationData } from '@/features/evaluations/validations/createEvaluationSchema';
+import { SectionEvaluationProps } from '@/features/evaluations/types/evaluation.types';
 import { Periode } from '@/types';
 import { CalendarDays } from 'lucide-react';
-import { Control, Controller } from 'react-hook-form';
 
-interface EvaluationPeriodeSectionProps {
-    control: Control<createEvaluationData>;
+interface EvaluationPeriodeSectionProps extends SectionEvaluationProps {
     periodes: Periode[];
 }
 
 const EvaluationPeriodeSection = ({
-    control,
+    valeurs,
+    errors,
+    onChange,
     periodes,
 }: EvaluationPeriodeSectionProps) => {
     return (
@@ -44,49 +44,48 @@ const EvaluationPeriodeSection = ({
                 </div>
             </div>
 
-            <Controller
-                name="periode"
-                control={control}
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={field.name}>Période</FieldLabel>
+            <Field data-invalid={!!errors.periode_academique_id}>
+                <FieldLabel htmlFor="periode_academique_id">Période</FieldLabel>
 
-                        <Select
-                            value={field.value}
-                            onValueChange={field.onChange}
-                        >
-                            <SelectTrigger
-                                id={field.name}
-                                className="h-11 w-full"
-                                aria-invalid={fieldState.invalid}
-                            >
-                                <SelectValue placeholder="Sélectionner une période" />
-                            </SelectTrigger>
+                <Select
+                    name="periode_academique_id"
+                    value={valeurs.periode_academique_id}
+                    onValueChange={(valeur) =>
+                        onChange('periode_academique_id', valeur)
+                    }
+                >
+                    <SelectTrigger
+                        id="periode_academique_id"
+                        className="h-11 w-full"
+                        aria-invalid={!!errors.periode_academique_id}
+                    >
+                        <SelectValue placeholder="Sélectionner une période" />
+                    </SelectTrigger>
 
-                            <SelectContent>
-                                {periodes.length === 0 ? (
-                                    <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                                        Aucune période disponible
-                                    </div>
-                                ) : (
-                                    periodes.map((periode) => (
-                                        <SelectItem
-                                            key={periode.id}
-                                            value={periode.id.toString()}
-                                        >
-                                            {periode.libelle}
-                                        </SelectItem>
-                                    ))
-                                )}
-                            </SelectContent>
-                        </Select>
-
-                        {fieldState.invalid && (
-                            <FieldError errors={[fieldState.error]} />
+                    <SelectContent>
+                        {periodes.length === 0 ? (
+                            <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                                Aucune période disponible
+                            </div>
+                        ) : (
+                            periodes.map((periode) => (
+                                <SelectItem
+                                    key={periode.id}
+                                    value={periode.id.toString()}
+                                >
+                                    {periode.libelle}
+                                </SelectItem>
+                            ))
                         )}
-                    </Field>
+                    </SelectContent>
+                </Select>
+
+                {errors.periode_academique_id && (
+                    <FieldError
+                        errors={[{ message: errors.periode_academique_id }]}
+                    />
                 )}
-            />
+            </Field>
         </Card>
     );
 };
